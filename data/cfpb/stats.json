@@ -1,0 +1,98 @@
+{
+  "source": "CFPB Consumer Complaint Database narratives archive, exports 15-21 (complaints received Jan-Aug 2026)",
+  "seed": 20261217,
+  "pool_size": 46067,
+  "golden_size": 300,
+  "holdout_size": 60,
+  "pool_labels": {
+    "credit_card": {
+      "purchase_dispute": 5180,
+      "terms_service_marketing": 3382,
+      "fees_and_interest": 2298,
+      "credit_application": 1491,
+      "unauthorised_transaction": 1322,
+      "account_opening_closing": 1321,
+      "repayment_difficulty": 1249,
+      "card_problem": 856
+    },
+    "current_account": {
+      "payment_or_transfer": 6237,
+      "account_opening_closing": 3471,
+      "direct_debit_or_recurring": 2959,
+      "card_problem": 2722,
+      "fees_and_interest": 1295,
+      "account_access": 761
+    },
+    "payments": {
+      "unauthorised_transaction": 3798,
+      "payment_or_transfer": 1526,
+      "account_access": 971,
+      "account_opening_closing": 509,
+      "terms_service_marketing": 370,
+      "fees_and_interest": 92
+    },
+    "personal_loan": {
+      "repayment_difficulty": 1143,
+      "fees_and_interest": 662,
+      "credit_application": 457,
+      "terms_service_marketing": 396
+    },
+    "savings_account": {
+      "payment_or_transfer": 788,
+      "account_opening_closing": 504,
+      "account_access": 108,
+      "direct_debit_or_recurring": 97,
+      "fees_and_interest": 61,
+      "card_problem": 41
+    }
+  },
+  "golden_labels": {
+    "credit_card": {
+      "purchase_dispute": 18,
+      "terms_service_marketing": 12,
+      "fees_and_interest": 8,
+      "account_opening_closing": 5,
+      "unauthorised_transaction": 5,
+      "credit_application": 5,
+      "repayment_difficulty": 4,
+      "card_problem": 3
+    },
+    "current_account": {
+      "payment_or_transfer": 22,
+      "account_opening_closing": 12,
+      "direct_debit_or_recurring": 10,
+      "card_problem": 9,
+      "fees_and_interest": 4,
+      "account_access": 3
+    },
+    "payments": {
+      "unauthorised_transaction": 30,
+      "payment_or_transfer": 13,
+      "account_access": 8,
+      "account_opening_closing": 4,
+      "terms_service_marketing": 3,
+      "fees_and_interest": 2
+    },
+    "personal_loan": {
+      "repayment_difficulty": 26,
+      "fees_and_interest": 15,
+      "credit_application": 10,
+      "terms_service_marketing": 9
+    },
+    "savings_account": {
+      "payment_or_transfer": 29,
+      "account_opening_closing": 19,
+      "account_access": 4,
+      "direct_debit_or_recurring": 4,
+      "card_problem": 2,
+      "fees_and_interest": 2
+    }
+  },
+  "pool_company_response": {
+    "Closed with explanation": 36277,
+    "Closed with monetary relief": 6657,
+    "Closed with non-monetary relief": 2958,
+    "Untimely response": 174,
+    "In progress": 1
+  }
+}

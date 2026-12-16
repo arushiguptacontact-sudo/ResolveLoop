@@ -1,0 +1,26 @@
+# Per-node model routing. Every provider here speaks the OpenAI chat API,
+# so swapping a node to another model (or to the distilled vLLM endpoint in
+# week 5) is a config change only.
+#
+# provider -> base_url / api key env var
+providers:
+  openrouter:
+    base_url_env: OPENROUTER_BASE_URL
+    default_base_url: https://openrouter.ai/api/v1
+    api_key_env: OPENROUTER_API_KEY
+  vllm:
+    base_url_env: VLLM_BASE_URL
+    api_key_env: VLLM_API_KEY
+
+nodes:
+  # Agent nodes. Triage starts on the frontier model (teacher); week 5 swaps it to vllm.
+  triage:   {provider: openrouter, model: anthropic/claude-sonnet-5.5, temperature: 0}
+  investigate: {provider: openrouter, model: anthropic/claude-sonnet-5.5, temperature: 0}
+  decide:   {provider: openrouter, model: anthropic/claude-sonnet-5.5, temperature: 0}
+  respond:  {provider: openrouter, model: anthropic/claude-sonnet-5.5, temperature: 0.2}
+
+  # Eval judges
+  judge:    {provider: openrouter, model: anthropic/claude-sonnet-5.5, temperature: 0}
+
+  # Workstream A: signal miner listing extraction (cheap, structured output)
+  signal_miner: {provider: openrouter, model: anthropic/claude-haiku-5.5, temperature: 0}

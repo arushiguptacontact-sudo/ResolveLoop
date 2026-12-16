@@ -1,0 +1,48 @@
+# Client journey: Ferrow Bank
+
+> **Fictional engagement.** Ferrow Bank and its people are invented. Each row is filled in when its gate closes, with links to the real evidence in this repo (documents, pull requests, results files, traces).
+
+This is the engagement from the client's side: what Ferrow Bank saw, gave, decided and received at each stage. It answers "walk me through a deployment" in one page.
+
+## Cast
+
+| Stakeholder | Role in the engagement |
+|---|---|
+| Ines Varga, Head of Complaints | Sponsor: signs off scope, the eval bar, the model swap and handover |
+| Tom Okafor, Complaints Team Lead | Voice of the handlers, grades the 50 calibration replies |
+| Priya Raman, Compliance & Risk | Owns DISP deadlines and the €200 approval rule, can veto |
+| Jonas Becker, Data & Platform | Owns account data and the cloud project |
+| Elena Rossi, Finance | Owns the cost-per-case target |
+
+Details: [stakeholders and RACI](engagement/01-discovery/02-stakeholders.md).
+
+## Journey
+
+```mermaid
+flowchart LR
+  S1[1 Discovery<br/>brief + current flow] --> S2[2 Scoping<br/>SOW + eval bar] --> G1{Gate 1<br/>client sign-off}
+  G1 --> S3[3 First slice<br/>live URL + trace] --> S4[4 Baseline<br/>scorecard] --> G2{Gate 2<br/>baseline recorded}
+  G2 --> S5[5 Hardening<br/>failure modes + CI] --> G3{Gate 3<br/>CI blocks regression}
+  G3 --> S6[6 Optimization<br/>cost table] --> G4{Gate 4<br/>small model passes}
+  G4 --> S7[7 Handover<br/>runbook + closeout] --> G5{Gate 5<br/>public demo}
+  classDef key fill:#dbe8f7,stroke:#2f6fb5,stroke-width:2px;
+  class G3 key
+```
+
+| # | Stage | What the client experiences | What the client provides | What the client decides | What the client receives | Gate | Evidence |
+|---|---|---|---|---|---|---|---|
+| 1 | Discovery (W1 D1–2) | Kickoff, five stakeholder interviews, case-flow walkthrough, discovery readout | Sample complaints, policies, SLA figures, access | Confirms problem statement, go to scoping | [Discovery pack](engagement/README.md#1-discovery-week-1-days-12), [engagement brief](engagement-brief.md) | n/a | [Readout: go](engagement/01-discovery/08-discovery-readout.md) · [80-complaint read-through](engagement/01-discovery/05-pain-points.md) |
+| 2 | Scoping and eval bar (W1 D3–5) | Scoping workshop, proposal review | Priorities, success criteria, the €200 limit, client responsibilities | **Signs off SOW, success criteria, out of scope** | Scoping pack: proposal, SOW, success criteria, RAID, change control | Gate 1 | *pending* |
+| 3 | First working slice (W2) | Sees one complaint flow end to end, live | Read-only data, cloud project | "Keep going" | Live URL, first trace | n/a | *pending* |
+| 4 | Build out and baseline (W2–3) | Demo of the full flow including the approval pause | 50 hand-graded replies | Accepts the honest baseline | Baseline scorecard | Gate 2 | *pending* |
+| 5 | Hardening (W4) | Failure-mode review | Feedback on failure clusters | Approves fixes, trusts the CI gate | Failure-mode report, reviewer console, CI gate | Gate 3 | *pending* |
+| 6 | Optimization (W5) | Raises "too expensive at our volume" | Volume and cost targets | Small vs frontier triage, on A/B data | Quality, latency and cost table, model card | Gate 4 | *pending* |
+| 7 | Handover and expansion (W6) | Runs it without the FDE | A named operator | Accepts closeout, picks the next step | Runbook, closeout memo, platform port notes | Gate 5 | *pending* |
+
+## Running touchpoint
+
+Weekly status updates, every Friday: [docs/status/](status/).
+
+## What changed for the client
+
+*Pending (Week 6).* Before and after on deadline-miss risk, handler time per case and cost per case. Agent metrics come from `results/*.json`. Any bank-side business outcome is labelled as a projection from those results, never as a measured fact.

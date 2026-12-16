@@ -1,0 +1,66 @@
+# US (CFPB) -> EU (Ferrow Bank) taxonomy.
+#
+# The CFPB taxonomy is US-shaped. Ferrow Bank is an EU/UK neobank, so only
+# products a neobank offers are kept, renamed to their EU equivalents.
+# Complaints that match no rule are excluded from every dataset.
+#
+# Rules are tried top to bottom; the first match wins. A rule matches when
+# every key it lists matches (missing key = any value).
+
+eu_products:
+  current_account:    "Current account"
+  savings_account:    "Savings account"
+  credit_card:        "Credit card"
+  payments:           "Payments and transfers"
+  personal_loan:      "Personal loan"
+
+eu_issues:
+  unauthorised_transaction:   "Unauthorised transaction or fraud"
+  purchase_dispute:           "Card purchase dispute (chargeback)"
+  fees_and_interest:          "Fees, charges or interest"
+  payment_or_transfer:        "Payment, deposit or transfer problem"
+  direct_debit_or_recurring:  "Direct debit or recurring payment by a third party"
+  account_access:             "Account access or restriction"
+  account_opening_closing:    "Opening or closing an account"
+  card_problem:               "Card not working"
+  repayment_difficulty:       "Repayments and financial difficulty"
+  credit_application:         "Applying for credit"
+  terms_service_marketing:    "Terms, service or marketing"
+
+products:
+  - {cfpb_product: "Checking or savings account", sub_products: ["Checking account", "Other banking product or service"], eu: current_account}
+  - {cfpb_product: "Checking or savings account", sub_products: ["Savings account", "CD (Certificate of Deposit)"], eu: savings_account}
+  - {cfpb_product: "Credit card", eu: credit_card}
+  - {cfpb_product: "Money transfer, virtual currency, or money service", sub_products: ["Mobile or digital wallet", "Domestic (US) money transfer", "International money transfer", "Foreign currency exchange"], eu: payments}
+  - {cfpb_product: "Payday loan, title loan, personal loan, or advance loan", sub_products: ["Installment loan", "Personal line of credit"], eu: personal_loan}
+
+issues:
+  # Fraud / unauthorised
+  - {issues: ["Fraud or scam", "Unauthorized transactions or other transaction problem", "Received a loan you didn't apply for"], eu: unauthorised_transaction}
+  - {sub_issues: ["Card was charged for something you did not purchase with the card"], eu: unauthorised_transaction}
+  # Card disputes
+  - {sub_issues: ["Credit card company isn't resolving a dispute about a purchase on your statement", "Overcharged for something you did purchase with the card"], eu: purchase_dispute}
+  # Fees
+  - {issues: ["Fees or interest", "Unexpected or other fees", "Charged fees or interest you didn't expect", "Problem caused by your funds being low"], eu: fees_and_interest}
+  - {sub_issues: ["Fee problem", "Problem with fees or penalties"], eu: fees_and_interest}
+  # Payments and transfers
+  - {issues: ["Money was not available when promised", "Other transaction problem", "Wrong amount charged or received", "Money was taken from your bank account on the wrong day or for the wrong amount"], eu: payment_or_transfer}
+  - {sub_issues: ["Deposits and withdrawals", "Deposits or withdrawals", "Funds not handled or disbursed as instructed", "Problem making or receiving payments", "Banking errors"], eu: payment_or_transfer}
+  # Third-party charges
+  - {issues: ["Problem with a lender or other company charging your account", "Can't stop withdrawals from your bank account"], eu: direct_debit_or_recurring}
+  # Access
+  - {issues: ["Trouble accessing funds in your mobile or digital wallet"], eu: account_access}
+  - {sub_issues: ["Problem accessing account"], eu: account_access}
+  # Opening / closing
+  - {issues: ["Opening an account", "Closing an account", "Closing your account", "Managing, opening, or closing your mobile wallet account"], eu: account_opening_closing}
+  # Cards
+  - {issues: ["Trouble using your card"], eu: card_problem}
+  - {sub_issues: ["Problem using a debit or ATM card"], eu: card_problem}
+  # Repayments
+  - {issues: ["Struggling to pay your bill", "Struggling to pay your loan", "Problem when making payments", "Problem with the payoff process at the end of the loan", "Issues with repayment"], eu: repayment_difficulty}
+  # Credit applications
+  - {issues: ["Getting a credit card", "Getting the loan", "Getting a line of credit"], eu: credit_application}
+  # Terms, service, marketing
+  - {issues: ["Advertising and marketing, including promotional offers", "Confusing or missing disclosures", "Problem with customer service", "Other service problem", "Confusing or misleading advertising or marketing", "Problem with additional add-on products or services"], eu: terms_service_marketing}
+  - {issues: ["Other features, terms, or problems"], eu: terms_service_marketing}
+  # Deliberately unmapped (excluded): credit-report issues, cheque cashing, "Managing an account" with no sub-issue.

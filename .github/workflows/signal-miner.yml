@@ -1,0 +1,32 @@
+name: signal-miner
+
+# Weekly refresh of docs/evidence from the public job feeds.
+on:
+  schedule:
+    - cron: "0 6 * * 1"   # Mondays 06:00 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  mine:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          python-version: "3.12"
+      - run: uv sync --locked
+      - name: Pull feeds and extract
+        env:
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+        run: |
+          if [ -n "$OPENROUTER_API_KEY" ]; then make mine; else make mine-counts; fi
+      - name: Commit evidence if changed
+        run: |
+          git config user.name "signal-miner-bot"
+          git config user.email "actions@users.noreply.github.com"
+          git add docs/evidence
+          git diff --cached --quiet || git commit -m "chore(evidence): weekly signal-miner refresh"
+          git push
