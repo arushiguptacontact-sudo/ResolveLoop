@@ -22,12 +22,12 @@ This folder is the paper trail of the engagement, in the order a real one produc
 
 | # | Document | Purpose | Status |
 |---|---|---|---|
-| 10 | Scoping workshop *(pending)* | Priorities (MoSCoW) and decisions made in the room | n/a |
-| 11 | Solution proposal *(pending)* | Options, recommendation, phased plan | n/a |
-| 12 | Statement of work *(pending)* | Deliverables, acceptance criteria, responsibilities | n/a |
-| 13 | Success criteria *(pending)* | The eval bar, in business and technical terms | n/a |
-| 14 | RAID log *(pending)* | Risks, assumptions, issues, dependencies | n/a |
-| 15 | Change control *(pending)* | How scope changes are requested and decided | n/a |
-| 16 | Gate 1 sign-off *(pending)* | Sponsor sign-off of scope and bar | n/a |
+| 10 | [Scoping workshop](02-scoping/10-scoping-workshop.md) | Priorities (MoSCoW) and decisions made in the room | Done |
+| 11 | [Solution proposal](02-scoping/11-solution-proposal.md) | Options, recommendation, phased plan | Done: option C |
+| 12 | [Statement of work](02-scoping/12-statement-of-work.md) | Deliverables, acceptance criteria, responsibilities | v1.0 |
+| 13 | [Success criteria](02-scoping/13-success-criteria.md) | The eval bar, in business and technical terms | Agreed · [`bar.yaml`](../../evals/bar.yaml) |
+| 14 | [RAID log](02-scoping/14-raid-log.md) | Risks, assumptions, issues, dependencies | Live |
+| 15 | [Change control](02-scoping/15-change-control.md) | How scope changes are requested and decided | Live (CR-001 deferred) |
+| 16 | [Gate 1 sign-off](02-scoping/16-gate1-signoff.md) | Sponsor sign-off of scope and bar | **Passed with conditions** |
 
-The engineering companions to the scoping pack are `docs/requirements.md`, `docs/design.md` and `docs/tasks.md`. The client's-eye summary of the whole engagement is [docs/client-journey.md](../client-journey.md).
+The engineering companions to the scoping pack are [requirements](../requirements.md), [design and threat model](../design.md), [task plan](../tasks.md) and the [ADRs](../adr/). The client's-eye summary of the whole engagement is [docs/client-journey.md](../client-journey.md).

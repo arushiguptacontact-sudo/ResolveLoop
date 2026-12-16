@@ -2,13 +2,13 @@
 
 **An eval-driven complaint-resolution agent, delivered as a mock forward-deployed engagement with Ferrow Bank, a fictional EU neobank.**
 
-> Status: **Week 1 · Discover**. Sections marked *pending* fill in as each gate closes. Every number in this README comes from a committed results file; none are estimates.
+> Status: **Gate 1 passed** (spec and eval bar agreed). Next: Week 2 · first working slice. Sections marked *pending* fill in as each gate closes. Every number in this README comes from a committed results file; none are estimates.
 
 Ferrow Bank's complaints team keeps missing response deadlines. Complaints arrive as free text, and handlers spend most of each case on triage, transaction lookups and finding the right policy before they can reply. ResolveLoop triages each complaint, investigates it against account data and policy, proposes a remedy, pauses for a human on refunds over €200, and drafts a cited reply. Every change, including a distilled small model, has to pass one eval gate before it ships.
 
 ## The engagement brief
 
-Discovery is complete (readout: **go**). Read the one-page [engagement brief](docs/engagement-brief.md) or the full [engagement pack](docs/engagement/). Scoping and the Gate 1 sign-off come next.
+Discovery and scoping are complete, and **Gate 1 passed**. Read the one-page [engagement brief](docs/engagement-brief.md), the full [engagement pack](docs/engagement/), or the agreed [eval bar](docs/engagement/02-scoping/13-success-criteria.md).
 
 ## Why this project: evidence from the listings
 
@@ -53,7 +53,8 @@ uv run python -m signal_miner.cli all       # refresh the evidence table
 |---|---|
 | Discovery and scoping | [Engagement brief](docs/engagement-brief.md) · [Engagement pack](docs/engagement/) · [Client journey](docs/client-journey.md) |
 | Evidence | [FDE listings evidence table](docs/evidence/evidence_table.md) · [Dataset stats](data/cfpb/stats.json) |
-| Spec | requirements · design · tasks · ADRs *(pending)* |
+| Spec | [Requirements](docs/requirements.md) · [Design and threat model](docs/design.md) · [Task plan](docs/tasks.md) · [ADRs](docs/adr/) · [Ferrow policy pack](data/policies/) |
+| Status | [Weekly updates](docs/status/) |
 
 ## Data and privacy
 

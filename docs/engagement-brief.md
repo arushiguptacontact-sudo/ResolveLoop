@@ -35,4 +35,5 @@ Detail: [constraints and risks](engagement/01-discovery/07-constraints-and-risks
 - **Scope:** a five-step agent (triage, investigate, decide, gate, respond) that prepares every case for a handler.
 - **Eval bar:** agreed before any code.
 - **Gates:** five, over six weeks. Discovery readout: **go** ([readout](engagement/01-discovery/08-discovery-readout.md)).
-- **Scoping and Gate 1 sign-off:** *pending*.
+- **Scoping:** [SOW](engagement/02-scoping/12-statement-of-work.md), [success criteria](engagement/02-scoping/13-success-criteria.md), [RAID](engagement/02-scoping/14-raid-log.md).
+- **Gate 1:** passed with conditions ([sign-off](engagement/02-scoping/16-gate1-signoff.md)).

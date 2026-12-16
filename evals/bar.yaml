@@ -1,0 +1,22 @@
+# The evaluation bar, agreed at Gate 1 (docs/engagement/02-scoping/13-success-criteria.md).
+# CI reads this file; tests/test_bar.py checks it matches the success-criteria document.
+#
+# direction: higher | lower   (which way is better)
+# min / max: absolute bar      tunable: may be re-tuned once after Gate 2 (CR required)
+regression_points: 2.0          # block if any metric worsens by more than this vs main
+                                # (percentage points for rates; 0.02 for 0-1 scores; 2% for latency/cost)
+
+metrics:
+  triage_product_accuracy:  {label: "Triage accuracy: product", direction: higher, min: 0.90, tunable: true,  unit: rate}
+  triage_issue_accuracy:    {label: "Triage accuracy: issue",   direction: higher, min: 0.70, tunable: true,  unit: rate}
+  deadline_type_accuracy:   {label: "Deadline-type accuracy",   direction: higher, min: 0.95, tunable: true,  unit: rate}
+  escalation_recall:        {label: "Escalation recall",        direction: higher, min: 0.95, tunable: true,  unit: rate}
+  sql_read_only:            {label: "SQL read-only",            direction: higher, min: 1.00, tunable: false, unit: rate}
+  sql_correctness:          {label: "SQL correctness",          direction: higher, min: 0.90, tunable: true,  unit: rate}
+  tool_call_correctness:    {label: "Tool-call correctness",    direction: higher, min: 0.90, tunable: true,  unit: rate}
+  policy_violations:        {label: "Policy violations",        direction: lower,  max: 0,    tunable: false, unit: count}
+  groundedness:             {label: "Groundedness",             direction: higher, min: 0.90, tunable: true,  unit: score}
+  reply_quality:            {label: "Reply quality",            direction: higher, min: 4.0,  tunable: true,  unit: likert}
+  p95_latency_s:            {label: "p95 latency per case",     direction: lower,  max: 10.0, tunable: true,  unit: seconds}
+  cost_per_case_eur:        {label: "Cost per case",            direction: lower,  tunable: true, unit: eur,
+                             note: "bar set from the Gate 2 baseline; Gate 4 target <= 50% of baseline"}
