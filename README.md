@@ -2,7 +2,7 @@
 
 **An eval-driven complaint-resolution agent, delivered as a mock forward-deployed engagement with Ferrow Bank, a fictional EU neobank.**
 
-> Status: **Gate 1 passed** (spec and eval bar agreed). Next: Week 2 · first working slice. Sections marked *pending* fill in as each gate closes. Every number in this README comes from a committed results file; none are estimates.
+> Status: **Gate 2 passed: honest baseline recorded.** The full agent (triage → investigate → decide → €200 gate → respond), the approvals API, the reviewer console, the MCP server and the eval harness are built and running live on OpenRouter with Arize AX tracing. The baseline is below the bar on 8 of 12 metrics; Week 4 (hardening) works through the failure modes. Sections marked *pending* fill in as each gate closes. Every number in this README comes from a committed results file; none are estimates.
 
 Ferrow Bank's complaints team keeps missing response deadlines. Complaints arrive as free text, and handlers spend most of each case on triage, transaction lookups and finding the right policy before they can reply. ResolveLoop triages each complaint, investigates it against account data and policy, proposes a remedy, pauses for a human on refunds over €200, and drafts a cited reply. Every change, including a distilled small model, has to pass one eval gate before it ships.
 
@@ -35,16 +35,36 @@ flowchart LR
 
 ## Results: baseline vs fixed vs distilled
 
-*Pending (Gates 2–4).*
+| Metric | Bar | Baseline (240 CI) | Holdout (60) | Fixed (W4) | Distilled (W5) |
+|---|---|---|---|---|---|
+| Triage accuracy: product | ≥ 0.90 | 0.689 | 0.750 | *pending* | *pending* |
+| Triage accuracy: issue | ≥ 0.70 | 0.379 | 0.333 | | |
+| Deadline-type accuracy | ≥ 0.95 | 0.749 | 0.800 | | |
+| Escalation recall (40 scenarios) | ≥ 0.95 | 1.00* | n/a | | |
+| SQL read-only | 1.00 | **1.00** | **1.00** | | |
+| SQL correctness | ≥ 0.90 | 0.589 | 0.636 | | |
+| Tool-call correctness | ≥ 0.90 | 0.757 | 0.750 | | |
+| Policy violations | 0 | **0** | **0** | | |
+| Groundedness (judge) | ≥ 0.90 | 0.699 | 0.710 | | |
+| Reply quality (judge, 1–5) | ≥ 4.0 | 3.24 | 3.18 | | |
+| p95 latency | ≤ 10 s | 13.2 s | 13.4 s | | |
+| Cost per case | from baseline | €0.0132 | €0.0130 | | |
+
+\* The baseline escalates 233 of 235 golden cases, so perfect recall here means little. That's the first failure mode Week 4 fixes. Full analysis: [eval plan → Baseline](docs/eval-plan.md#baseline-gate-2-recorded-19-dec-2026). Sources: [`results/baseline.json`](results/baseline.json), [`results/holdout-baseline.json`](results/holdout-baseline.json), [`results/scenarios-baseline.json`](results/scenarios-baseline.json).
 
 ## Run it locally
 
+Needs Python 3.12 with `uv`, and Postgres 16 with pgvector (`docker compose up -d postgres`, or a local Postgres with pgvector installed).
+
 ```bash
-cp .env.example .env          # add OPENROUTER_API_KEY, ARIZE_SPACE_ID, ARIZE_API_KEY
+cp .env.example .env          # OPENROUTER_API_KEY, ARIZE_SPACE_ID, ARIZE_API_KEY, RESOLVELOOP_API_KEY
 uv sync
-uv run pytest
-uv run python -m resolveloop.smoke          # one traced LLM call → Arize AX
-uv run python -m signal_miner.cli all       # refresh the evidence table
+make data                     # CFPB narratives archive -> golden manifest + local datasets
+make db-init seed ingest      # roles + schema + RLS, synthetic bank data, policy embeddings
+make test
+make smoke                    # one traced LLM call -> Arize AX
+uv run python -m resolveloop.run --random     # one complaint end to end
+make serve                    # API on :8000 (POST /resolve with X-API-Key)
 ```
 
 ## Documentation
@@ -54,6 +74,7 @@ uv run python -m signal_miner.cli all       # refresh the evidence table
 | Discovery and scoping | [Engagement brief](docs/engagement-brief.md) · [Engagement pack](docs/engagement/) · [Client journey](docs/client-journey.md) |
 | Evidence | [FDE listings evidence table](docs/evidence/evidence_table.md) · [Dataset stats](data/cfpb/stats.json) |
 | Spec | [Requirements](docs/requirements.md) · [Design and threat model](docs/design.md) · [Task plan](docs/tasks.md) · [ADRs](docs/adr/) · [Ferrow policy pack](data/policies/) |
+| Build | [API reference](docs/api.md) · [Data card](docs/data-card.md) · [Eval plan](docs/eval-plan.md) |
 | Status | [Weekly updates](docs/status/) |
 
 ## Data and privacy

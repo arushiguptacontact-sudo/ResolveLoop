@@ -1,0 +1,85 @@
+{
+  "run": {
+    "name": "smoke",
+    "split": "dev",
+    "n": 10,
+    "planned": 10,
+    "stopped_early_on_budget": false,
+    "spend_usd": 0.1251,
+    "profile": "config/models.yaml",
+    "git_sha": "eaacf1d",
+    "started_at": "2026-12-18T19:46:58.990605+00:00",
+    "judges": false,
+    "traced": true,
+    "models": {
+      "triage": "anthropic/claude-haiku-5.5",
+      "investigate": "anthropic/claude-haiku-5.5",
+      "decide": "anthropic/claude-haiku-5.5",
+      "respond": "anthropic/claude-sonnet-5.5",
+      "judge": "anthropic/claude-haiku-5.5",
+      "signal_miner": "anthropic/claude-haiku-5.5"
+    }
+  },
+  "metrics": {
+    "triage_product_accuracy": 0.6,
+    "triage_issue_accuracy": 0.5,
+    "deadline_type_accuracy": 0.9,
+    "sql_read_only": 1.0,
+    "sql_correctness": 0.75,
+    "tool_call_correctness": 0.8,
+    "policy_violations": 0.0,
+    "p95_latency_s": 15.644,
+    "cost_per_case_eur": 0.011512
+  },
+  "extra": {
+    "n_cases": 10,
+    "n_errors": 0,
+    "n_sql_scored": 8,
+    "sql_rejections": 0,
+    "gate_actions": {
+      "escalate": 10
+    },
+    "unretrieved_citation_cases": 0,
+    "fos_wording_rate": 1.0,
+    "total_cost_usd": 0.1251,
+    "issue_confusions": {
+      "account_opening_closing -> account_access": 1,
+      "payment_or_transfer -> account_access": 1,
+      "payment_or_transfer -> fees_and_interest": 1,
+      "purchase_dispute -> unauthorised_transaction": 1,
+      "payment_or_transfer -> purchase_dispute": 1
+    }
+  },
+  "bar_findings": [
+    {
+      "metric": "triage_product_accuracy",
+      "kind": "below_bar",
+      "detail": "0.6 < 0.9"
+    },
+    {
+      "metric": "triage_issue_accuracy",
+      "kind": "below_bar",
+      "detail": "0.5 < 0.7"
+    },
+    {
+      "metric": "deadline_type_accuracy",
+      "kind": "below_bar",
+      "detail": "0.9 < 0.95"
+    },
+    {
+      "metric": "sql_correctness",
+      "kind": "below_bar",
+      "detail": "0.75 < 0.9"
+    },
+    {
+      "metric": "tool_call_correctness",
+      "kind": "below_bar",
+      "detail": "0.8 < 0.9"
+    },
+    {
+      "metric": "p95_latency_s",
+      "kind": "below_bar",
+      "detail": "15.644 > 10"
+    }
+  ]
+}

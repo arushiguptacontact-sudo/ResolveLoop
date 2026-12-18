@@ -1,6 +1,6 @@
 # 14 · RAID log
 
-> Fictional engagement. A living log of risks, assumptions, issues and dependencies, reviewed in every Friday [status update](../../status/). Status as of the end of Week 1.
+> Fictional engagement. A living log of risks, assumptions, issues and dependencies, reviewed in every Friday [status update](../../status/). Status as of mid Week 2.
 
 ## Risks
 
@@ -11,7 +11,7 @@
 | R3 | Refund executed without approval | L | VH | Gate in code; zero-violation metric blocks CI | FDE / Priya | Open |
 | R4 | Judges overfit to their own rubric | M | M | 50 human grades; holdout outside CI; re-check every 2 weeks | FDE / Tom | Open |
 | R5 | Scope sprawl across three platform ports | H | M | One deep port; others one page; change control | FDE / Ines | Open |
-| R6 | Model cost too high at Ferrow's volume | M | H | Cost per case from Gate 2; distil triage in Week 5 | FDE / Elena | Open |
+| R6 | Model cost too high at Ferrow's volume | M | H | Cost-aware routing (ADR 0010, CR-003); spend guard on every eval run; cost per case from Gate 2; distil triage in Week 5 | FDE / Elena | Mitigated |
 | R7 | GPU idle cost (instance billing) | M | M | Scale to zero, europe-west4, budget alert | Jonas | Open |
 | R8 | amazon.jobs search JSON is undocumented and may change | M | L | Raw pulls archived; schema validation fails loudly | FDE | Mitigated |
 | R9 | Personal data in traces or public material | M | H | Scrub before prompts; manifest-only datasets in the repo; trace retention 30 days | FDE / Jonas | Mitigated (datasets) |
@@ -32,14 +32,23 @@
 | I1 | CFPB removed narratives from the live database (Aug 2026); the live export is metadata only | Data source changed | Switched to the CFPB FOIA narratives archive (Jan–Aug 2026 exports); IDs pinned in the manifest | FDE | **Closed** |
 | I2 | NVIDIA's Workday feed refuses automated requests (HTTP 429) | No NVIDIA counts | Manual capture of listings | FDE | Open |
 | I3 | Company boilerplate inflated keyword shares (Databricks "agents" 100%) | Misleading evidence table | Boilerplate stripping before tagging | FDE | **Closed** |
+| I4 | OpenRouter key hit its per-key spend limit ($50) in Week 2 | No model calls: first live trace and smoke test blocked | Limit raised (per-key limits count lifetime spend, so set to $90 for $40 of new credit); cost-aware routing (ADR 0010) | Project owner | **Closed** |
+| I5 | First live runs: SQL validator rejected `AND`/`OR` (sqlglot models them as functions) | Every lookup with a compound WHERE failed | Operators excluded from the function allow-list; real calls still checked; regression tests added | FDE | **Closed** |
+| I6 | First live runs: Haiku 5.5 spent the whole output cap on hidden reasoning | Structured outputs truncated | Reasoning disabled for triage/SQL/decide, low effort for respond and judges (per-node config) | FDE | **Closed** |
+| I7 | Synthetic data: fee amount picked at random when the first amount in the text was the payment | Agent correctly escalated on a €59 vs €15 mismatch | Fee taken from the narrative; card and loan accounts get 12 months of on-time repayments | FDE | **Closed** |
+| I8 | Rebranding erased payment-app names, the only product cue for wallet complaints | Product accuracy 60% on the smoke run | Payment apps become "Ferrow Pay"; manifest unchanged | FDE | **Closed** |
+| I9 | Baseline: decide escalates 233 of 235 golden cases, including 38 of the 40 with no flag | The €200 pause never fires on golden cases; escalation recall is meaningless | Week 4: tighten the escalation rule in decide, add an escalation-precision diagnostic, re-check triage flags | FDE | Open |
+| I10 | Baseline: the SQL step is not given the received date, so it guesses the year | SQL correctness 0.589; 9 of the 15 failed scenarios | Week 4: pass the received date and today's date to investigate | FDE | Open |
+| I11 | Baseline: the groundedness judge is not shown the response deadline, and flags the ombudsman sentence its rubric excludes | Groundedness understated by an unknown amount | Week 4: add the deadline to the judge evidence block; calibrate against Tom's 50 grades | FDE | Open |
+| I12 | The CI gate blocks on the bar, but the baseline is below it on 8 metrics; one case in the 40-case slice is 2.5 points | Every PR would fail, good or bad | Week 4: block on hard constraints and on regressions against main; make the tolerance account for noise | FDE | Open |
 
 ## Dependencies
 
 | ID | Dependency | Needed by | Owner | Status |
 |---|---|---|---|---|
-| D1 | OpenRouter key | W1 (smoke test, miner extraction) | FDE | Open |
-| D2 | Arize AX space and API key | W2 (first trace) | FDE | Open |
-| D3 | Read-only DB role (stand-in: local Postgres + pgvector, needs Docker) | W2 D1 | Jonas | Open |
-| D4 | Cloud project (GCP, europe-west4) with budget alert | W2 D1 | Jonas | Open |
+| D1 | OpenRouter key | W1 (smoke test, miner extraction) | FDE | **Done** ($40 credit, Balanced routing) |
+| D2 | Arize AX space and API key | W2 (first trace) | FDE | **Done** (exporter registers) |
+| D3 | Read-only DB role (stand-in: local Postgres 16 + pgvector) | W2 D1 | Jonas | **Done** (RLS-scoped role, ADR 0008) |
+| D4 | Cloud project (GCP, europe-west4) with budget alert, plus hosted Postgres | W2 | Jonas | Open |
 | D5 | 50 graded replies | W3 | Tom | Planned |
 | D6 | Databricks workspace for the port | W6 | FDE | Open |

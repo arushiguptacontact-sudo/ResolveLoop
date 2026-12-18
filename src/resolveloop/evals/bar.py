@@ -57,12 +57,15 @@ def _regression_tolerance(m: Metric, ref: float, points: float) -> float:
 
 
 def check(candidate: dict[str, float], reference: dict[str, float] | None = None,
-          bar: Bar | None = None) -> list[Finding]:
+          bar: Bar | None = None, require_all: bool = True) -> list[Finding]:
+    """require_all=False skips metrics the run did not measure (e.g. scenario-only metrics
+    on a golden-only run). CI's gate run uses require_all=True."""
     bar = bar or load_bar()
     findings: list[Finding] = []
     for name, m in bar.metrics.items():
         if name not in candidate:
-            findings.append(Finding(name, "missing", "metric not reported"))
+            if require_all:
+                findings.append(Finding(name, "missing", "metric not reported"))
             continue
         v = candidate[name]
         if m.min is not None and v < m.min:

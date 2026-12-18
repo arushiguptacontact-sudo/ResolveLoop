@@ -36,3 +36,6 @@ console/dist/
 
 # Signal miner raw pulls are archived locally by date (large); evidence outputs are committed
 signal_miner/data/raw/
+
+# Per-case eval records include draft replies that can echo complaint text
+results/*.cases.jsonl

@@ -1,4 +1,4 @@
-.PHONY: install test lint fmt smoke mine mine-counts db-up db-down
+.PHONY: install test lint fmt smoke mine mine-counts db-up db-down db-init seed ingest data serve deploy eval eval-smoke eval-dev eval-frontier
 
 install:
 	uv sync
@@ -27,3 +27,34 @@ db-up:
 
 db-down:
 	docker compose down
+
+db-init:          ## create roles, database, schema (idempotent)
+	uv run python -m resolveloop.db.bootstrap
+
+seed:             ## synthetic customers/accounts/transactions for every local complaint
+	uv run python -m resolveloop.db.seed
+
+ingest:           ## chunk + embed the policy pack into pgvector
+	uv run python -m resolveloop.db.ingest_policies
+
+data:             ## download CFPB narratives archive and build datasets
+	uv run python data/cfpb/download.py
+	uv run python data/cfpb/sample.py build
+
+serve:            ## run the API locally on :8000
+	uv run uvicorn resolveloop.api.main:app --reload --port 8000
+
+deploy:           ## build with Cloud Build and deploy to Cloud Run (needs GCP_PROJECT)
+	./deploy/cloudrun.sh
+
+eval:             ## score the agent on the golden CI split (needs a working OpenRouter key)
+	uv run python -m resolveloop.evals.run --split ci --name ci-latest
+
+eval-smoke:       ## 10 cases, no judges: quick wiring check
+	uv run python -m resolveloop.evals.run --split dev --limit 10 --no-judges --max-cost-usd 0.5 --name smoke
+
+eval-dev:         ## fixed 60-case dev slice, no judges: cheap iteration (~$0.70)
+	uv run python -m resolveloop.evals.run --split dev --no-judges --name dev-latest
+
+eval-frontier:    ## one-off all-Sonnet reference on the dev slice for Gate 4 (~$3.50)
+	RESOLVELOOP_MODELS_CONFIG=config/models.frontier.yaml uv run python -m resolveloop.evals.run --split dev --name frontier-reference

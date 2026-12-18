@@ -15,7 +15,7 @@ def test_openrouter_kwargs(monkeypatch):
     monkeypatch.delenv("OPENROUTER_BASE_URL", raising=False)
     kw = chat_model_kwargs("triage", load_models_config())
     assert kw["base_url"] == "https://openrouter.ai/api/v1"
-    assert kw["extra_body"] == {"usage": {"include": True}}
+    assert kw["extra_body"]["usage"] == {"include": True}
     assert kw["default_headers"]["X-Title"] == "ResolveLoop"
 
 
@@ -42,3 +42,11 @@ def test_missing_key_is_clear(monkeypatch):
 def test_unknown_node():
     with pytest.raises(KeyError):
         load_models_config().node("nope")
+
+
+def test_reasoning_and_max_tokens_reach_openrouter(monkeypatch):
+    monkeypatch.setenv("OPENROUTER_API_KEY", "sk-test")
+    cfg = load_models_config()
+    kw = chat_model_kwargs("triage", cfg)
+    assert kw["extra_body"]["reasoning"] == {"enabled": False}
+    assert kw["max_tokens"] == cfg.nodes["triage"].max_tokens

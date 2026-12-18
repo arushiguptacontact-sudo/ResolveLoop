@@ -19,4 +19,4 @@ metrics:
   reply_quality:            {label: "Reply quality",            direction: higher, min: 4.0,  tunable: true,  unit: likert}
   p95_latency_s:            {label: "p95 latency per case",     direction: lower,  max: 10.0, tunable: true,  unit: seconds}
   cost_per_case_eur:        {label: "Cost per case",            direction: lower,  tunable: true, unit: eur,
-                             note: "bar set from the Gate 2 baseline; Gate 4 target <= 50% of baseline"}
+                             note: "bar set from the Gate 2 baseline; Gate 4 target <= 50% of the all-frontier reference (CR-003, ADR 0010)"}

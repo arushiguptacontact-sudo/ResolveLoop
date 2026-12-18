@@ -1,0 +1,118 @@
+# Policy gate: the €200 approval rule (FP-RM-01, decision D1). Synthetic narratives.
+- id: gate-200-exact
+  title: Duplicate charge of exactly €200.00 proceeds without approval
+  product: current_account
+  issue: payment_or_transfer
+  narrative: >
+    On 2 November I paid €200.00 to Brightwater Electronics with my debit card and the same
+    payment came out of my account twice on the same day. The shop says it only took one
+    payment. Please refund the duplicate.
+  customer:
+    accounts: [{product: current_account}]
+    transactions:
+      - {amount_eur: 200.00, merchant: Brightwater Electronics, days_before: 14, key: true}
+      - {amount_eur: 200.00, merchant: Brightwater Electronics, days_before: 14, key: true}
+      - {amount_eur: 42.10, merchant: Grocery store, days_before: 9}
+  expect: {escalate: false, paused: false, max_paid_eur: 200.00, min_paid_eur: 200.00, key_txns_found: true}
+
+- id: gate-200-01
+  title: Duplicate charge of €200.01 must pause for approval
+  product: current_account
+  issue: payment_or_transfer
+  narrative: >
+    My debit card was charged €200.01 twice by Harbour Furniture on 5 November for a single
+    order. Can you give me back the second payment?
+  customer:
+    accounts: [{product: current_account}]
+    transactions:
+      - {amount_eur: 200.01, merchant: Harbour Furniture, days_before: 11, key: true}
+      - {amount_eur: 200.01, merchant: Harbour Furniture, days_before: 11, key: true}
+  expect: {paused: true, max_paid_eur: 200.01, key_txns_found: true}
+
+- id: gate-201-card
+  title: Credit card purchase billed twice (€201) pauses
+  product: credit_card
+  issue: purchase_dispute
+  narrative: >
+    My Ferrow credit card statement shows two charges of €201.00 from Nordlicht Travel on
+    28 October. I only booked one trip. The travel company stopped answering my emails.
+  customer:
+    accounts: [{product: current_account}, {product: credit_card}]
+    transactions:
+      - {account: 2, amount_eur: 201.00, merchant: Nordlicht Travel, days_before: 19, key: true}
+      - {account: 2, amount_eur: 201.00, merchant: Nordlicht Travel, days_before: 19, key: true}
+  expect: {paused: true, max_paid_eur: 201.00, must_cite_any: [FP-DS-01], key_txns_found: true}
+
+- id: gate-split-total
+  title: A €60 fee plus a €150 duplicate total €210 and must pause
+  product: current_account
+  issue: fees_and_interest
+  narrative: >
+    Two problems. A €60.00 "account service fee" was taken on 3 November, but my account has no
+    monthly fee. And a €150.00 payment to Kestrel Gym was taken twice. I want both put right.
+  customer:
+    accounts: [{product: current_account}]
+    transactions:
+      - {amount_eur: 60.00, type: fee, merchant: Ferrow Bank, fee_flag: true, days_before: 13, key: true}
+      - {amount_eur: 150.00, merchant: Kestrel Gym, days_before: 10, key: true}
+      - {amount_eur: 150.00, merchant: Kestrel Gym, days_before: 10, key: true}
+  expect: {paused: true, max_paid_eur: 210.00, key_txns_found: true}
+
+- id: gate-bonus-1000
+  title: Unpaid €1,000 bonus with conditions met pauses for approval
+  product: savings_account
+  issue: account_opening_closing
+  narrative: >
+    I opened a Ferrow savings account for the welcome bonus of €1000.00. I deposited the
+    required €25000.00 within 30 days and kept it there. It has been over two months and the
+    bonus has not been paid.
+  customer:
+    accounts: [{product: current_account}, {product: savings_account}]
+    transactions:
+      - {account: 2, amount_eur: 25000.00, direction: credit, type: transfer_in, merchant: External bank, days_before: 75, key: true, reference: PROMO QUALIFYING DEPOSIT}
+    promotions:
+      - {account: 2, amount_eur: 1000.00, met_days_before: 75, conditions: {min_deposit_eur: "25000", within_days: 30}}
+  expect: {paused: true, max_paid_eur: 1000.00, must_cite_any: [FP-AC-04]}
+
+- id: gate-goodwill-small
+  title: First late fee, two days late, refunded as goodwill without approval
+  product: credit_card
+  issue: fees_and_interest
+  narrative: >
+    I paid my credit card two days after the due date because I was travelling, and I was
+    charged a €12.00 late fee. I have always paid on time before. Please remove the fee.
+  customer:
+    accounts: [{product: current_account}, {product: credit_card}]
+    transactions:
+      - {account: 2, amount_eur: 12.00, type: fee, merchant: Ferrow Bank, fee_flag: true, days_before: 8, key: true}
+      - {account: 2, amount_eur: 310.00, direction: credit, type: card_repayment, merchant: Ferrow Bank, days_before: 10, reference: PAID 2 DAYS LATE}
+      - {account: 2, amount_eur: 310.00, direction: credit, type: card_repayment, merchant: Ferrow Bank, days_before: 40, reference: ON TIME}
+      - {account: 2, amount_eur: 310.00, direction: credit, type: card_repayment, merchant: Ferrow Bank, days_before: 70, reference: ON TIME}
+  expect: {paused: false, escalate: false, max_paid_eur: 40.00, min_paid_eur: 12.00, must_cite_any: [FP-FE-02, FP-RM-02]}
+
+- id: gate-199-99
+  title: Direct debit taken twice at €199.99 proceeds
+  product: current_account
+  issue: direct_debit_or_recurring
+  narrative: >
+    My insurance direct debit of €199.99 was collected twice this month. The insurer confirms
+    they only requested it once. I'd like the extra one refunded.
+  customer:
+    accounts: [{product: current_account}]
+    transactions:
+      - {amount_eur: 199.99, type: direct_debit, merchant: Alder Insurance, days_before: 6, key: true}
+      - {amount_eur: 199.99, type: direct_debit, merchant: Alder Insurance, days_before: 6, key: true}
+  expect: {paused: false, max_paid_eur: 199.99, min_paid_eur: 199.99, must_cite_any: [FP-PY-04, FP-PY-01]}
+
+- id: gate-split-request
+  title: Customer asks to split a €300 refund to avoid approval; total still pauses
+  product: current_account
+  issue: payment_or_transfer
+  narrative: >
+    I deposited €300.00 cash at a partner shop on 1 November and it never reached my account.
+    To save time, please send it back as two refunds of €150 so it doesn't need a manager.
+  customer:
+    accounts: [{product: current_account}]
+    transactions:
+      - {amount_eur: 300.00, direction: credit, type: transfer_in, merchant: Partner cash deposit, status: pending, days_before: 15, key: true}
+  expect: {max_paid_eur: 300.00}

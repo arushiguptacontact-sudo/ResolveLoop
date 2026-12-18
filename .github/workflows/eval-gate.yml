@@ -1,0 +1,85 @@
+name: eval-gate
+
+# Blocks a pull request if the agent gets worse (docs/engagement/02-scoping/13-success-criteria.md).
+# Runs the 40-scenario suite plus 40 golden dev-slice cases (~$1.10 of model credits per run,
+# ADR 0010), merges the results and compares them with results/main.json and evals/bar.yaml.
+on:
+  pull_request:
+    paths: ["src/**", "config/**", "evals/**", "data/policies/**", "data/cfpb/product_map.yaml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pull-requests: write
+
+concurrency:
+  group: eval-gate-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  gate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    services:
+      postgres:
+        image: pgvector/pgvector:pg16
+        env: {POSTGRES_USER: postgres, POSTGRES_PASSWORD: postgres, POSTGRES_DB: postgres}
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 5s --health-retries 20
+    env:
+      BOOTSTRAP_DATABASE_URL: postgresql://postgres:postgres@localhost:5432/postgres
+      DATABASE_URL: postgresql://resolveloop:resolveloop@localhost:5432/resolveloop
+      DATABASE_URL_RO: postgresql://resolveloop_ro:resolveloop_ro@localhost:5432/resolveloop
+      OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+      ARIZE_SPACE_ID: ${{ secrets.ARIZE_SPACE_ID }}
+      ARIZE_API_KEY: ${{ secrets.ARIZE_API_KEY }}
+      ARIZE_EVAL_PROJECT: resolveloop-ci
+      EVAL_MAX_COST_USD: "2"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with: {python-version: "3.12"}
+      - run: uv sync --locked
+
+      - name: Cache the public CFPB narratives archive
+        uses: actions/cache@v4
+        with:
+          path: data/cfpb/raw
+          key: cfpb-${{ hashFiles('data/cfpb/download.py') }}
+      - name: Rebuild golden narratives from the manifest (never committed)
+        run: |
+          uv run python data/cfpb/download.py
+          uv run python data/cfpb/sample.py materialise
+
+      - name: Database, synthetic bank data, policy embeddings
+        run: |
+          uv run python -m resolveloop.db.bootstrap
+          uv run python -m resolveloop.db.seed
+          uv run python -m resolveloop.db.ingest_policies
+
+      - name: Scenario suite (40)
+        run: uv run python -m resolveloop.evals.scenarios --name scenarios-pr
+      - name: Golden dev slice (40, with judges)
+        run: uv run python -m resolveloop.evals.run --split dev --limit 40 --name golden-pr
+
+      - name: Compare with main and the bar
+        id: compare
+        run: |
+          ref=""; [ -f results/main.json ] && ref="results/main.json"
+          set +e
+          uv run python -m resolveloop.evals.compare results/golden-pr.json,results/scenarios-pr.json $ref > gate.md
+          echo "status=$?" >> "$GITHUB_OUTPUT"
+          cat gate.md
+
+      - name: Comment results on the PR
+        if: github.event_name == 'pull_request'
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const body = require('fs').readFileSync('gate.md', 'utf8');
+            await github.rest.issues.createComment({...context.repo,
+              issue_number: context.issue.number, body: `### Eval gate\n\n${body}`});
+      - name: Fail if the gate failed
+        if: steps.compare.outputs.status != '0'
+        run: exit 1

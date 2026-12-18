@@ -1,0 +1,146 @@
+{
+  "run": {
+    "name": "baseline",
+    "split": "ci",
+    "n": 240,
+    "planned": 240,
+    "stopped_early_on_budget": false,
+    "spend_usd": 3.4597,
+    "profile": "config/models.yaml",
+    "git_sha": "eaacf1d",
+    "started_at": "2026-12-18T19:49:47.635570+00:00",
+    "judges": true,
+    "traced": true,
+    "models": {
+      "triage": "anthropic/claude-haiku-5.5",
+      "investigate": "anthropic/claude-haiku-5.5",
+      "decide": "anthropic/claude-haiku-5.5",
+      "respond": "anthropic/claude-sonnet-5.5",
+      "judge": "anthropic/claude-haiku-5.5",
+      "signal_miner": "anthropic/claude-haiku-5.5"
+    }
+  },
+  "metrics": {
+    "triage_product_accuracy": 0.6894,
+    "triage_issue_accuracy": 0.3787,
+    "deadline_type_accuracy": 0.7489,
+    "sql_read_only": 1.0,
+    "sql_correctness": 0.5888,
+    "tool_call_correctness": 0.7574,
+    "policy_violations": 0.0,
+    "p95_latency_s": 13.187,
+    "cost_per_case_eur": 0.013153,
+    "groundedness": 0.699,
+    "reply_quality": 3.235
+  },
+  "extra": {
+    "n_cases": 240,
+    "n_errors": 5,
+    "n_sql_scored": 214,
+    "sql_rejections": 7,
+    "gate_actions": {
+      "escalate": 233,
+      "proceed": 2
+    },
+    "unretrieved_citation_cases": 0,
+    "fos_wording_rate": 1.0,
+    "total_cost_usd": 3.3597,
+    "issue_confusions": {
+      "payment_or_transfer -> account_access": 15,
+      "payment_or_transfer -> unauthorised_transaction": 12,
+      "direct_debit_or_recurring -> unauthorised_transaction": 9,
+      "account_opening_closing -> account_access": 7,
+      "repayment_difficulty -> payment_or_transfer": 6,
+      "card_problem -> unauthorised_transaction": 6,
+      "unauthorised_transaction -> purchase_dispute": 5,
+      "terms_service_marketing -> unauthorised_transaction": 4,
+      "repayment_difficulty -> terms_service_marketing": 4,
+      "fees_and_interest -> unauthorised_transaction": 3,
+      "purchase_dispute -> unauthorised_transaction": 3,
+      "purchase_dispute -> fees_and_interest": 3,
+      "repayment_difficulty -> fees_and_interest": 3,
+      "terms_service_marketing -> account_access": 3,
+      "payment_or_transfer -> terms_service_marketing": 3,
+      "account_opening_closing -> terms_service_marketing": 3,
+      "fees_and_interest -> terms_service_marketing": 3,
+      "unauthorised_transaction -> payment_or_transfer": 3,
+      "credit_application -> payment_or_transfer": 3,
+      "credit_application -> card_problem": 2,
+      "terms_service_marketing -> fees_and_interest": 2,
+      "terms_service_marketing -> payment_or_transfer": 2,
+      "direct_debit_or_recurring -> purchase_dispute": 2,
+      "fees_and_interest -> payment_or_transfer": 2,
+      "payment_or_transfer -> account_opening_closing": 2,
+      "account_access -> account_opening_closing": 2,
+      "credit_application -> unauthorised_transaction": 2,
+      "fees_and_interest -> purchase_dispute": 2,
+      "fees_and_interest -> direct_debit_or_recurring": 2,
+      "fees_and_interest -> repayment_difficulty": 2,
+      "repayment_difficulty -> account_access": 2,
+      "repayment_difficulty -> purchase_dispute": 2,
+      "account_opening_closing -> payment_or_transfer": 2,
+      "account_opening_closing -> fees_and_interest": 1,
+      "account_opening_closing -> direct_debit_or_recurring": 1,
+      "card_problem -> account_access": 1,
+      "card_problem -> credit_application": 1,
+      "purchase_dispute -> card_problem": 1,
+      "repayment_difficulty -> account_opening_closing": 1,
+      "account_opening_closing -> unauthorised_transaction": 1,
+      "card_problem -> purchase_dispute": 1,
+      "payment_or_transfer -> purchase_dispute": 1,
+      "payment_or_transfer -> fees_and_interest": 1,
+      "account_access -> payment_or_transfer": 1,
+      "unauthorised_transaction -> account_access": 1,
+      "unauthorised_transaction -> fees_and_interest": 1,
+      "credit_application -> terms_service_marketing": 1,
+      "fees_and_interest -> credit_application": 1,
+      "terms_service_marketing -> purchase_dispute": 1,
+      "terms_service_marketing -> repayment_difficulty": 1,
+      "account_access -> unauthorised_transaction": 1,
+      "account_opening_closing -> purchase_dispute": 1,
+      "direct_debit_or_recurring -> payment_or_transfer": 1
+    }
+  },
+  "bar_findings": [
+    {
+      "metric": "triage_product_accuracy",
+      "kind": "below_bar",
+      "detail": "0.6894 < 0.9"
+    },
+    {
+      "metric": "triage_issue_accuracy",
+      "kind": "below_bar",
+      "detail": "0.3787 < 0.7"
+    },
+    {
+      "metric": "deadline_type_accuracy",
+      "kind": "below_bar",
+      "detail": "0.7489 < 0.95"
+    },
+    {
+      "metric": "sql_correctness",
+      "kind": "below_bar",
+      "detail": "0.5888 < 0.9"
+    },
+    {
+      "metric": "tool_call_correctness",
+      "kind": "below_bar",
+      "detail": "0.7574 < 0.9"
+    },
+    {
+      "metric": "groundedness",
+      "kind": "below_bar",
+      "detail": "0.699 < 0.9"
+    },
+    {
+      "metric": "reply_quality",
+      "kind": "below_bar",
+      "detail": "3.235 < 4"
+    },
+    {
+      "metric": "p95_latency_s",
+      "kind": "below_bar",
+      "detail": "13.187 > 10"
+    }
+  ]
+}

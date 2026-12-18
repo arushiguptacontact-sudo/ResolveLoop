@@ -21,7 +21,7 @@
 | Reasons customers can check | Groundedness | LLM judge, calibrated to 50 human grades: share of claims supported by evidence or cited policy | ≥ 0.90 | **Priya** |
 | Good replies | Reply quality | LLM judge rubric 1–5: resolution, reasons, next steps, tone, ombudsman wording | ≥ 4.0 | Tom |
 | Faster handling | p95 latency per case | From trace timings, excluding time paused for approval | < 10 s | Ines |
-| Affordable | Cost per case | Sum of per-call cost from OpenRouter usage (plus GPU time for a self-hosted model) | Baseline measured at Gate 2; **≤ 50% of baseline** at Gate 4 | **Elena** |
+| Affordable | Cost per case | Sum of per-call cost from OpenRouter usage (plus GPU time for a self-hosted model) | Baseline measured at Gate 2; at Gate 4 **≤ 50% of the all-frontier reference** at equal quality ([CR-003](15-change-control.md)) | **Elena** |
 
 ## Rules that protect the bar
 

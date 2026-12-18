@@ -145,7 +145,18 @@ _TERMS = [(re.compile(r"\bZelle\b", re.I), "instant transfer"),
           (re.compile(r"\bACH\b"), "bank transfer")]
 
 
+# Payment apps and money-transfer services become "Ferrow Pay" (Ferrow's wallet), not
+# "Ferrow Bank": the app name is often the only clue that a complaint is about the payments
+# product (found in the first live eval: product accuracy fell when the cue was erased).
+# Applied before _BRAND_RE, so the duplicates in _BRANDS never match.
+_WALLETS = sorted(["PayPal", "PAYPAL", "Paypal", "paypal", "Venmo", "Cash App", "Cash app",
+                   "Cashapp", "CashApp", "cashapp", "Western Union", "Coinbase", "Revolut"],
+                  key=len, reverse=True)
+_WALLET_RE = re.compile(r"\b(?:" + "|".join(re.escape(w) for w in _WALLETS) + r")(?:'s)?\b")
+
+
 def rebrand(text: str) -> str:
+    text = _WALLET_RE.sub("Ferrow Pay", text)
     text = _BRAND_RE.sub("Ferrow Bank", text)
     text = re.sub(r"Ferrow Bank(?:\s+Bank)+", "Ferrow Bank", text)
     for pat, repl in _TERMS:

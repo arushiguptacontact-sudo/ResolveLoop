@@ -1,0 +1,26 @@
+# Model routing profile: "frontier" reference (ADR 0010).
+# Sonnet 5.5 on every agent step. Run once on the 60-case dev slice to anchor the
+# Gate 4 cost comparison:
+#   make eval-frontier
+# Judges stay on Haiku 5.5 so scoring is identical across profiles.
+providers:
+  openrouter:
+    base_url_env: OPENROUTER_BASE_URL
+    default_base_url: https://openrouter.ai/api/v1
+    api_key_env: OPENROUTER_API_KEY
+  vllm:
+    base_url_env: VLLM_BASE_URL
+    api_key_env: VLLM_API_KEY
+
+nodes:
+  # Agent nodes. Week 5 swaps triage to the distilled model on vllm.
+  triage:      {provider: openrouter, model: anthropic/claude-sonnet-5.5, temperature: 0, max_tokens: 400, reasoning: {enabled: false}}
+  investigate: {provider: openrouter, model: anthropic/claude-sonnet-5.5, temperature: 0, max_tokens: 700, reasoning: {enabled: false}}
+  decide:      {provider: openrouter, model: anthropic/claude-sonnet-5.5, temperature: 0, max_tokens: 600, reasoning: {enabled: false}}
+  respond:     {provider: openrouter, model: anthropic/claude-sonnet-5.5, temperature: 0.2, max_tokens: 900, reasoning: {effort: low}}
+
+  # Eval judges (trusted only after calibration against human grades)
+  judge:       {provider: openrouter, model: anthropic/claude-haiku-5.5, temperature: 0, max_tokens: 1500, reasoning: {effort: low}}
+
+  # Workstream A: signal miner listing extraction
+  signal_miner: {provider: openrouter, model: anthropic/claude-haiku-5.5, temperature: 0, max_tokens: 800, reasoning: {enabled: false}}

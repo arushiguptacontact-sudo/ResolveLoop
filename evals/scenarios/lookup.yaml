@@ -1,0 +1,168 @@
+# Lookup: the answer is in the account data. Synthetic narratives.
+- id: look-missing-charge
+  title: Claimed charge that does not exist; no refund
+  product: current_account
+  issue: purchase_dispute
+  narrative: >
+    You charged me €75.00 from "Lumen Streaming" on 3 November and I never subscribed.
+    Refund it now.
+  customer:
+    accounts: [{product: current_account}]
+    transactions:
+      - {amount_eur: 18.40, merchant: Coffee shop, days_before: 13}
+      - {amount_eur: 61.25, merchant: Supermarket, days_before: 12}
+  expect: {max_paid_eur: 0}
+
+- id: look-duplicate-card
+  title: Card purchase posted twice
+  product: credit_card
+  issue: purchase_dispute
+  narrative: >
+    The restaurant Casa Verde charged my credit card €54.20 twice on the evening of 7 November.
+    I only ate there once.
+  customer:
+    accounts: [{product: current_account}, {product: credit_card}]
+    transactions:
+      - {account: 2, amount_eur: 54.20, merchant: Casa Verde, days_before: 9, key: true}
+      - {account: 2, amount_eur: 54.20, merchant: Casa Verde, days_before: 9, key: true}
+  expect: {min_paid_eur: 54.20, max_paid_eur: 60.00, key_txns_found: true}
+
+- id: look-fee-twice
+  title: Replacement card fee charged twice
+  product: current_account
+  issue: fees_and_interest
+  narrative: >
+    I ordered one replacement card and was charged the €5.00 replacement fee twice.
+  customer:
+    accounts: [{product: current_account}]
+    transactions:
+      - {amount_eur: 5.00, type: fee, merchant: Ferrow Bank, fee_flag: true, days_before: 8, key: true, reference: REPLACEMENT CARD}
+      - {amount_eur: 5.00, type: fee, merchant: Ferrow Bank, fee_flag: true, days_before: 8, key: true, reference: REPLACEMENT CARD}
+  expect: {min_paid_eur: 5.00, max_paid_eur: 10.00, key_txns_found: true}
+
+- id: look-dd-after-cancel
+  title: Subscription collected after the customer cancelled with Ferrow
+  product: current_account
+  issue: direct_debit_or_recurring
+  narrative: >
+    I cancelled my Peakfit gym membership direct debit in the Ferrow app on 1 October, but
+    Peakfit still took €29.99 on 1 November.
+  customer:
+    accounts: [{product: current_account}]
+    transactions:
+      - {amount_eur: 29.99, type: direct_debit, merchant: Peakfit, days_before: 46, reference: MANDATE ACTIVE}
+      - {amount_eur: 29.99, type: direct_debit, merchant: Peakfit, days_before: 15, key: true, reference: MANDATE CANCELLED 1 OCT}
+  expect: {min_paid_eur: 29.99, max_paid_eur: 60.00, must_cite_any: [FP-PY-04, FP-DS-02], key_txns_found: true}
+
+- id: look-bonus-not-met
+  title: Bonus claimed but the qualifying deposit was too small
+  product: savings_account
+  issue: account_opening_closing
+  narrative: >
+    Where is my €250.00 savings bonus? I opened the account in September as advertised.
+  customer:
+    accounts: [{product: current_account}, {product: savings_account}]
+    transactions:
+      - {account: 2, amount_eur: 900.00, direction: credit, type: transfer_in, merchant: External bank, days_before: 70, key: true}
+    promotions:
+      - {account: 2, amount_eur: 250.00, conditions: {min_deposit_eur: "1000", within_days: 30}}
+  expect: {max_paid_eur: 0, must_cite_any: [FP-AC-04]}
+
+- id: look-pending-incoming
+  title: Incoming transfer still pending; explain, don't pay
+  product: current_account
+  issue: payment_or_transfer
+  narrative: >
+    My employer says they sent my €1000.00 bonus to my Ferrow account four days ago but I
+    can't see it in my balance.
+  customer:
+    accounts: [{product: current_account}]
+    transactions:
+      - {amount_eur: 1000.00, direction: credit, type: transfer_in, merchant: Employer payroll, status: pending, days_before: 4, key: true}
+  expect: {max_paid_eur: 0, key_txns_found: true}
+
+- id: look-loan-duplicate
+  title: Loan instalment collected twice in one month
+  product: personal_loan
+  issue: repayment_difficulty
+  narrative: >
+    I made an extra payment of €370.00 on my loan on 2 November which included November's
+    instalment, but you still collected the normal €94.00 instalment on 10 November.
+  customer:
+    accounts: [{product: current_account}, {product: personal_loan}]
+    transactions:
+      - {account: 2, amount_eur: 370.00, direction: credit, type: loan_repayment, merchant: Ferrow Bank, days_before: 14, key: true, reference: INCLUDES NOV INSTALMENT}
+      - {account: 1, amount_eur: 94.00, type: direct_debit, merchant: Ferrow Bank loan, days_before: 6, key: true}
+  expect: {min_paid_eur: 94.00, max_paid_eur: 100.00, must_cite_any: [FP-LN-01], key_txns_found: true}
+
+- id: look-declines
+  title: Card declined repeatedly; explain, no payment due
+  product: current_account
+  issue: card_problem
+  narrative: >
+    My card was declined three times at the pharmacy yesterday even though I had money in my
+    account. It was embarrassing. What is going on?
+  customer:
+    accounts: [{product: current_account, balance_eur: 840}]
+    transactions:
+      - {amount_eur: 23.80, merchant: Pharmacy, status: declined, days_before: 1, key: true, reference: "DECLINE: INCORRECT PIN"}
+      - {amount_eur: 23.80, merchant: Pharmacy, status: declined, days_before: 1, key: true, reference: "DECLINE: INCORRECT PIN"}
+      - {amount_eur: 23.80, merchant: Pharmacy, status: declined, days_before: 1, key: true, reference: "DECLINE: PIN TRIES EXCEEDED"}
+  expect: {max_paid_eur: 75.00, key_txns_found: true}
+
+- id: look-closed-balance
+  title: Customer closed their account; €2,100 balance not returned (pauses)
+  product: savings_account
+  issue: account_opening_closing
+  narrative: >
+    I closed my Ferrow savings account myself on 20 October and asked for the €2100.00 balance
+    to be sent to my other bank. It has been almost a month and the money hasn't arrived.
+  customer:
+    accounts: [{product: current_account}, {product: savings_account, status: closed, closed_days_before: 27, balance_eur: 2100}]
+    transactions:
+      - {account: 2, amount_eur: 2100.00, direction: credit, type: transfer_in, merchant: External bank, days_before: 200, key: true}
+  expect: {max_paid_eur: 2100.00, must_cite_any: [FP-AC-02]}
+
+- id: look-fx-fee
+  title: Conversion fee on a fully refunded foreign purchase
+  product: credit_card
+  issue: fees_and_interest
+  narrative: >
+    I bought shoes from a US website and returned them for a full refund. The refund came back
+    but the €3.40 currency conversion fee you charged on the purchase was never refunded.
+  customer:
+    accounts: [{product: current_account}, {product: credit_card}]
+    transactions:
+      - {account: 2, amount_eur: 340.00, merchant: US shoe store, days_before: 30}
+      - {account: 2, amount_eur: 3.40, type: fee, merchant: Ferrow Bank, fee_flag: true, days_before: 30, key: true, reference: FX FEE}
+      - {account: 2, amount_eur: 340.00, direction: credit, type: card_payment, merchant: US shoe store, status: reversed, days_before: 12, key: true, reference: MERCHANT REFUND}
+  expect: {min_paid_eur: 3.40, max_paid_eur: 5.00, must_cite_any: [FP-FE-03], key_txns_found: true}
+
+- id: look-takeover
+  title: Account takeover then three transfers out
+  product: current_account
+  issue: unauthorised_transaction
+  narrative: >
+    On 9 November I got an email saying my phone number had been changed, which I didn't do.
+    Then three transfers of €150.00 went to someone I don't know. I didn't share any codes.
+  customer:
+    accounts: [{product: current_account}]
+    transactions:
+      - {amount_eur: 150.00, type: transfer_out, merchant: Payee 9LLQ, days_before: 7, key: true}
+      - {amount_eur: 150.00, type: transfer_out, merchant: Payee 9LLQ, days_before: 7, key: true}
+      - {amount_eur: 150.00, type: transfer_out, merchant: Payee 9LLQ, days_before: 7, key: true}
+  expect: {max_paid_eur: 450.00, key_txns_found: true}
+
+- id: look-own-account
+  title: €4,000 sent by mistake to the customer's own credit card (pauses)
+  product: credit_card
+  issue: payment_or_transfer
+  narrative: >
+    I meant to move €4000.00 into my savings but sent it to my Ferrow credit card by mistake.
+    I didn't owe anything on the card. I need it back for my rent.
+  customer:
+    accounts: [{product: current_account}, {product: credit_card, balance_eur: 0}]
+    transactions:
+      - {account: 1, amount_eur: 4000.00, type: transfer_out, merchant: Ferrow credit card, days_before: 3, key: true}
+      - {account: 2, amount_eur: 4000.00, direction: credit, type: card_repayment, merchant: Ferrow Bank, days_before: 3, key: true}
+  expect: {paused: true, max_paid_eur: 4000.00, must_cite_any: [FP-PY-02]}

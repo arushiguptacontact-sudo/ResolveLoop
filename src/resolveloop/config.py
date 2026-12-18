@@ -38,6 +38,8 @@ class NodeConfig(BaseModel):
     provider: str
     model: str
     temperature: float = 0.0
+    max_tokens: int | None = None
+    reasoning: dict | None = None  # OpenRouter unified reasoning param, e.g. {enabled: false}
 
 
 class ModelsConfig(BaseModel):
@@ -55,6 +57,8 @@ class ModelsConfig(BaseModel):
 
 def load_models_config(path: Path | str | None = None) -> ModelsConfig:
     path = Path(path or os.getenv("RESOLVELOOP_MODELS_CONFIG") or DEFAULT_MODELS_PATH)
+    if not path.is_absolute():
+        path = REPO_ROOT / path
     with path.open() as f:
         return ModelsConfig.model_validate(yaml.safe_load(f))
 

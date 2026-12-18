@@ -85,6 +85,7 @@ def test_rebrand_replaces_real_firms_with_ferrow():
     out = rebrand("Wells Fargo Bank closed it, then Capital One's agent and PayPal sent a Zelle")
     assert "Wells" not in out and "Capital One" not in out and "PayPal" not in out
     assert out.startswith("Ferrow Bank closed it") and "instant transfer" in out
+    assert "Ferrow Pay" in out  # payment apps keep a wallet cue
     assert "Ferrow Bank Bank" not in out
     assert rebrand("I discovered the charge") == "I discovered the charge"  # no false hits
 
