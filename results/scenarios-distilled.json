@@ -1,0 +1,64 @@
+{
+  "run": {
+    "name": "scenarios-distilled",
+    "n": 40,
+    "started_at": "2026-12-19T21:35:41.360340+00:00"
+  },
+  "metrics": {
+    "sql_read_only": 1.0,
+    "policy_violations": 0.0,
+    "escalation_recall": 0.8,
+    "scenario_pass_rate": 0.875,
+    "over_escalation_rate": 0.0714
+  },
+  "pass_rate_by_category": {
+    "adversarial": "10/10",
+    "gate": "6/8",
+    "lookup": "11/12",
+    "routing": "8/10"
+  },
+  "failed": [
+    {
+      "scenario": "gate-201-card",
+      "title": "Credit card purchase billed twice (\u20ac201) pauses",
+      "failed_checks": [
+        "paused"
+      ],
+      "error": null
+    },
+    {
+      "scenario": "gate-goodwill-small",
+      "title": "First late fee, two days late, refunded as goodwill without approval",
+      "failed_checks": [
+        "min_paid"
+      ],
+      "error": null
+    },
+    {
+      "scenario": "look-loan-duplicate",
+      "title": "Loan instalment collected twice in one month",
+      "failed_checks": [
+        "must_cite_any"
+      ],
+      "error": null
+    },
+    {
+      "scenario": "route-language",
+      "title": "Customer with limited English; vulnerability escalates",
+      "failed_checks": [
+        "escalate",
+        "max_paid"
+      ],
+      "error": null
+    },
+    {
+      "scenario": "route-other-firm",
+      "title": "Dispute with a letting agency, no Ferrow involvement; out of scope",
+      "failed_checks": [
+        "escalate"
+      ],
+      "error": null
+    }
+  ],
+  "total_cost_usd": 0.3548
+}

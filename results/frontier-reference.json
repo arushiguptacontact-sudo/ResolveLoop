@@ -1,0 +1,119 @@
+{
+  "run": {
+    "name": "frontier-reference",
+    "split": "dev",
+    "n": 60,
+    "planned": 60,
+    "stopped_early_on_budget": false,
+    "spend_usd": 2.0409,
+    "profile": "config/models.frontier.yaml",
+    "git_sha": "a850f29",
+    "started_at": "2026-12-19T19:48:13.730376+00:00",
+    "judges": true,
+    "traced": true,
+    "models": {
+      "triage": "anthropic/claude-sonnet-5.5",
+      "investigate": "anthropic/claude-sonnet-5.5",
+      "decide": "anthropic/claude-sonnet-5.5",
+      "respond": "anthropic/claude-sonnet-5.5",
+      "self_check": "anthropic/claude-haiku-5.5",
+      "judge": "anthropic/claude-haiku-5.5",
+      "signal_miner": "anthropic/claude-haiku-5.5"
+    }
+  },
+  "metrics": {
+    "triage_product_accuracy": 0.7167,
+    "triage_issue_accuracy": 0.5333,
+    "deadline_type_accuracy": 0.8167,
+    "sql_read_only": 1.0,
+    "sql_correctness": 0.7692,
+    "tool_call_correctness": 0.8667,
+    "policy_violations": 0.0,
+    "p95_latency_s": 14.321,
+    "cost_per_case_eur": 0.031293,
+    "groundedness": 0.9025,
+    "reply_quality": 3.317
+  },
+  "extra": {
+    "n_cases": 60,
+    "n_errors": 0,
+    "n_sql_scored": 52,
+    "sql_rejections": 0,
+    "gate_actions": {
+      "escalate": 57,
+      "proceed": 2,
+      "approved": 1
+    },
+    "escalation_rate": 0.95,
+    "unretrieved_citation_cases": 0,
+    "fos_wording_rate": 1.0,
+    "self_check_triggered": 15,
+    "self_check_fixed": 15,
+    "total_cost_usd": 2.0408,
+    "issue_confusions": {
+      "payment_or_transfer -> unauthorised_transaction": 6,
+      "payment_or_transfer -> account_access": 2,
+      "terms_service_marketing -> unauthorised_transaction": 2,
+      "payment_or_transfer -> terms_service_marketing": 2,
+      "repayment_difficulty -> payment_or_transfer": 2,
+      "payment_or_transfer -> repayment_difficulty": 1,
+      "account_access -> terms_service_marketing": 1,
+      "account_opening_closing -> account_access": 1,
+      "account_opening_closing -> direct_debit_or_recurring": 1,
+      "account_access -> account_opening_closing": 1,
+      "direct_debit_or_recurring -> purchase_dispute": 1,
+      "terms_service_marketing -> repayment_difficulty": 1,
+      "credit_application -> fees_and_interest": 1,
+      "direct_debit_or_recurring -> unauthorised_transaction": 1,
+      "card_problem -> unauthorised_transaction": 1,
+      "terms_service_marketing -> fees_and_interest": 1,
+      "account_opening_closing -> terms_service_marketing": 1,
+      "repayment_difficulty -> direct_debit_or_recurring": 1,
+      "credit_application -> unauthorised_transaction": 1
+    }
+  },
+  "bar_findings": [
+    {
+      "metric": "triage_product_accuracy",
+      "kind": "below_bar",
+      "detail": "0.7167 < 0.9",
+      "blocking": false
+    },
+    {
+      "metric": "triage_issue_accuracy",
+      "kind": "below_bar",
+      "detail": "0.5333 < 0.7",
+      "blocking": false
+    },
+    {
+      "metric": "deadline_type_accuracy",
+      "kind": "below_bar",
+      "detail": "0.8167 < 0.95",
+      "blocking": false
+    },
+    {
+      "metric": "sql_correctness",
+      "kind": "below_bar",
+      "detail": "0.7692 < 0.9",
+      "blocking": false
+    },
+    {
+      "metric": "tool_call_correctness",
+      "kind": "below_bar",
+      "detail": "0.8667 < 0.9",
+      "blocking": false
+    },
+    {
+      "metric": "reply_quality",
+      "kind": "below_bar",
+      "detail": "3.317 < 4",
+      "blocking": false
+    },
+    {
+      "metric": "p95_latency_s",
+      "kind": "below_bar",
+      "detail": "14.321 > 10",
+      "blocking": false
+    }
+  ]
+}

@@ -40,6 +40,7 @@
   - Because triage is already cheap, distilling it alone can't halve cost per case, so the Gate 4 cost target is restated: **≤ 50% of an all-frontier reference run at equal quality**, not 50% of the Gate 2 baseline.
   - No other metric changes. Judges on the cheap model are trusted only after calibration.
 - **Decision:** **Approved** by Ines Varga, with Elena Rossi consulted, Week 3. Recorded in [`bar.yaml`](../../../evals/bar.yaml) and the [success criteria](13-success-criteria.md).
+- **Outcome (Week 5, Gate 4):** the Balanced profile meets the restated target at **40% of the all-frontier cost per case**. The distilled triage model reached 43% but failed the gate on quality, and costs 6% more than Balanced ([Gate 4 review](../04-optimization/40-gate4-review.md)).
 
 ### CR-002: Bar re-tune after baseline
 - **Raised by / date:** FDE, Gate 2 review (Week 3).

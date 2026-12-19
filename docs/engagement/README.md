@@ -37,3 +37,9 @@ The engineering companions to the scoping pack are [requirements](../requirement
 | # | Document |
 |---|---|
 | 30 | [Gate 3 review: CI blocks a seeded regression](03-hardening/30-gate3-review.md) |
+
+## 4. Optimization (Week 5)
+
+| # | Document |
+|---|---|
+| 40 | [Gate 4 review: small-model triage through the same gate](04-optimization/40-gate4-review.md) |

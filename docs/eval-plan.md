@@ -148,3 +148,29 @@ The fixed agent was rerun on the same 240 CI cases, the 60-case holdout and the 
 Open design points for Gate 3, both settled in Week 4:
 - **Blocking on the bar.** The baseline is below the bar on 8 metrics, so blocking on the bar would fail every PR, good or bad. Proposal: block on the hard constraints (policy violations, read-only SQL) and on regressions against `main`; report below-bar metrics without blocking until go-live.
 - **Noise.** In a 40-case slice one case is 2.5 points, larger than the 2-point regression tolerance. The tolerance needs to account for sampling noise, measured by re-running main.
+
+## Gate 4: distilled triage (Week 5)
+
+Three profiles were run on the same 60-case dev slice and the 40 scenarios, and compared with the CI gate (`compare.py`):
+- **All-frontier:** Sonnet on every node.
+- **Balanced:** production; Haiku triage, tool loop and decide, Sonnet reply.
+- **Distilled:** Balanced, with triage on the fine-tuned Llama 3.2 3B served by vLLM.
+
+All three are scored with the v2 judge rubric. The Balanced dev run predates v2, so its 60 stored judge inputs were re-judged ($0.08).
+
+| Metric | All-frontier | Balanced | Distilled |
+|---|---|---|---|
+| Product / issue accuracy | 0.717 / 0.533 | 0.717 / 0.450 | 0.633 / 0.533 |
+| Deadline-type accuracy | 0.817 | 0.800 | 0.750 |
+| SQL / tool-call correctness | 0.769 / 0.867 | 0.673 / 0.833 | 0.788 / 0.817 |
+| Policy violations | 0 | 0 | 0 |
+| Groundedness / quality (v2) | 0.903 / 3.32 | 0.886 / 3.34 | 0.889 / 3.30 |
+| p95 latency | 14.3 s | 15.4 s | 16.3 s |
+| Cost per case | €0.0313 | €0.0125 | €0.0133 |
+| Scenarios / escalation recall | n/a | 36/40 / 1.00 | 35/40 / 0.80 |
+
+**Gate result.** Against all-frontier, the gate flags a product-accuracy regression and a p95-latency regression. On scenarios, it flags an escalation-recall regression: missed `vulnerability` and `out_of_scope` flags. Gate 4 is not passed. The cost target (≤ 50% of all-frontier) was already met by routing alone: Balanced is at 40%. Distilling triage adds GPU time to save Haiku tokens worth 2.3% of a case.
+
+**Balanced vs all-frontier, for the record.** Balanced trails on issue accuracy (−8 points) and SQL correctness (−10 points), both beyond the noise floor (I16). The SQL gap is in investigate, not triage. A Sonnet investigate node is the obvious lever if Ferrow wants it, at about 2.5 times the cost.
+
+Spend for Gate 4: frontier reference $2.04, distilled dev $0.90, scenarios $0.35, re-judge $0.08. Sources: [`gate4.json`](../results/gate4.json), [`distilled-dev.json`](../results/distilled-dev.json), [`scenarios-distilled.json`](../results/scenarios-distilled.json), [`frontier-reference.json`](../results/frontier-reference.json), [model card](model-card.md).

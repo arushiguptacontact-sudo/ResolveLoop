@@ -11,7 +11,7 @@
 | R3 | Refund executed without approval | L | VH | Gate in code; zero-violation metric blocks CI | FDE / Priya | Open |
 | R4 | Judges overfit to their own rubric | M | M | 50 human grades; holdout outside CI; re-check every 2 weeks | FDE / Tom | Open |
 | R5 | Scope sprawl across three platform ports | H | M | One deep port; others one page; change control | FDE / Ines | Open |
-| R6 | Model cost too high at Ferrow's volume | M | H | Cost-aware routing (ADR 0010, CR-003); spend guard on every eval run; cost per case from Gate 2; distil triage in Week 5 | FDE / Elena | Mitigated |
+| R6 | Model cost too high at Ferrow's volume | M | H | Cost-aware routing (ADR 0010, CR-003); spend guard on every eval run; cost per case from Gate 2; distil triage in Week 5 (tried: no saving at Ferrow's volume, [model card](../../model-card.md)) | FDE / Elena | Mitigated |
 | R7 | GPU idle cost (instance billing) | M | M | Scale to zero, europe-west4, budget alert | Jonas | Open |
 | R8 | amazon.jobs search JSON is undocumented and may change | M | L | Raw pulls archived; schema validation fails loudly | FDE | Mitigated |
 | R9 | Personal data in traces or public material | M | H | Scrub before prompts; manifest-only datasets in the repo; trace retention 30 days | FDE / Jonas | Mitigated (datasets) |
@@ -51,6 +51,9 @@
 | I20 | The eval measured the €200 rule with the agent's own constant, and dropped ledger-blocked payments as errors | A threshold regression would have passed CI | Decoupled (F13); verified with the planted regression locally | FDE | **Closed** |
 | I21 | PR #1's first eval-gate run went red with every case errored: the repository had no Actions secrets, so the key was empty and nothing was measured | A red that proved nothing; not counted as Gate 3 evidence | Preflight step fails fast with a clear error when the key is missing; secrets set as repository Actions secrets; [re-run measured](https://github.com/arushiguptacontact-sudo/ResolveLoop/actions/runs/50521979064) | Project owner / FDE | **Closed** |
 | I22 | A SQL join with two `amount_eur` columns kept only the last (dict rows) | A bonus amount was hidden behind a deposit amount; the payment guard then escalated a valid bonus | Duplicate column names are kept (`amount_eur_2`); tests added | FDE | **Closed** |
+| I23 | Google refused GPU quota for the new GCP project (Cloud Run L4 and Compute Engine GPUs at 0; increase refused for "not enough usage history") | Planned Cloud Run L4 training and serving impossible | Trained and served on a free Colab T4; cost priced as a rented T4 ($0.54/h); Cloud Run path kept for later ([ADR 0006](../../adr/0006-distillation-model-and-compute.md)) | Project owner / FDE | **Closed** (worked around) |
+| I24 | The first all-frontier reference run errored on every case: Sonnet 5.5 on OpenRouter refuses requests with reasoning disabled | 60 cases, no measurement; spend lost on errors | Frontier profile uses low reasoning effort; the eval stops after 5 identical errors at the start (`FAIL_FAST_N`) | FDE | **Closed** |
+| I25 | Distilled triage missed `vulnerability` (limited English) and `out_of_scope` flags in two scenarios | A vulnerable customer reached an automatic €2.50 payment; escalation recall 0.80 | Gate 4 blocked the model; Balanced stays in production; deterministic vulnerability backstop proposed for any triage model | FDE / Priya | Open (next phase) |
 
 ## Dependencies
 
@@ -59,6 +62,6 @@
 | D1 | OpenRouter key | W1 (smoke test, miner extraction) | FDE | **Done** ($40 credit, Balanced routing) |
 | D2 | Arize AX space and API key | W2 (first trace) | FDE | **Done** (exporter registers) |
 | D3 | Read-only DB role (stand-in: local Postgres 16 + pgvector) | W2 D1 | Jonas | **Done** (RLS-scoped role, ADR 0008) |
-| D4 | Cloud project (GCP, europe-west4) with budget alert, plus hosted Postgres | W2 | Jonas | Open |
+| D4 | Cloud project (GCP, europe-west4) with budget alert, plus hosted Postgres | W2 | Jonas | Partly done (project `resovelop`, private bucket, Artifact Registry; no GPU quota, I23; CPU deploy and hosted Postgres in Week 6) |
 | D5 | 50 graded replies | W3 | Tom | Planned |
 | D6 | Databricks workspace for the port | W6 | FDE | Open |
