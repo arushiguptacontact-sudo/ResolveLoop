@@ -1,0 +1,27 @@
+{
+  "source": "results/dev-w4-iter3b.cases.jsonl",
+  "as_graded": {
+    "n_claims": 368,
+    "claim_agreement": 0.8995,
+    "claim_kappa": 0.1634,
+    "unsupported_recall": 0.2941,
+    "n_replies": 50,
+    "quality_spearman": 0.4566,
+    "quality_mean_abs_diff": 0.424,
+    "groundedness_spearman": 0.1898,
+    "groundedness_mean_abs_diff": 0.082,
+    "trusted": {
+      "quality_spearman": false,
+      "claim_agreement": true,
+      "claim_kappa": false
+    }
+  },
+  "rejudged": {
+    "n_replies": 50,
+    "quality_spearman": 0.555,
+    "quality_mean_abs_diff": 0.336,
+    "groundedness_spearman": 0.5316,
+    "groundedness_mean_abs_diff": 0.061,
+    "cost_usd": 0.0643
+  }
+}

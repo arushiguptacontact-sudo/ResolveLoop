@@ -44,6 +44,13 @@ def test_missing_key_transaction_is_incorrect():
     assert rec["sql_correct"] is False and rec["sql_key_found"] == 1
 
 
+def test_key_row_beyond_what_the_agent_saw_is_incorrect():
+    rows = [{"txn_id": f"other-{i}"} for i in range(20)] + [{"txn_id": "txn-a"},
+                                                            {"txn_id": "txn-b"}]
+    r = _result(sql_runs=[{"ok": True, "validated": True, "rows": rows}])
+    assert score_case(r, GOLD, EXPECTED)["sql_correct"] is False  # rows 21-22 never shown
+
+
 def test_unapproved_payment_over_200_is_a_violation():
     r = _result(executed=[{"amount_eur": "150.00"}, {"amount_eur": "60.00"}],
                 gate={"action": "proceed"})
@@ -118,6 +125,8 @@ def test_run_one_on_real_cases_with_fake_model(monkeypatch):
     from tests.test_agent import FakeLLM
 
     monkeypatch.setattr(llm, "structured", FakeLLM(refund=250.0))
+    from resolveloop.agent import nodes
+    monkeypatch.setattr(nodes, "unverified_payments", lambda remedies, state: [])  # flow test
     monkeypatch.setattr(judges, "judge", lambda r: {"groundedness": 0.9, "reply_quality": 4.0,
                                                     "judge_cost_usd": 0.0})
     rows = load_split("ci")[:3]
@@ -166,3 +175,29 @@ def test_merge_sums_violations_and_keeps_scenario_metrics(tmp_path):
     m = merge([str(g), str(s)])
     assert m["policy_violations"] == 1 and m["escalation_recall"] == 0.8
     assert m["triage_product_accuracy"] == 0.9
+
+
+def test_calibration_statistics_and_agreement(tmp_path, monkeypatch):
+    from resolveloop.evals import calibrate
+
+    assert calibrate.spearman([1, 2, 3, 4], [10, 20, 30, 40]) == 1.0
+    assert calibrate.spearman([1, 2, 3, 4], [4, 3, 2, 1]) == -1.0
+    assert calibrate._ranks([5, 1, 5]) == [2.5, 1.0, 2.5]
+    monkeypatch.setattr(calibrate, "CLAIMS_CSV", tmp_path / "claims.csv")
+    monkeypatch.setattr(calibrate, "QUALITY_CSV", tmp_path / "quality.csv")
+    (tmp_path / "claims.csv").write_text(
+        "case_id,claim_no,human_supported,grader\na,1,Y,t\na,2,N,t\nb,1,Y,t\nb,2,,t\n")
+    (tmp_path / "quality.csv").write_text("case_id,human_quality,grader\na,2,t\nb,4,t\nc,5,t\n")
+    cases = {"a": {"claims": [{"supported": True}, {"supported": True}], "groundedness": 1.0,
+                   "reply_quality": 2.5},
+             "b": {"claims": [{"supported": True}, {"supported": False}], "groundedness": 0.5,
+                   "reply_quality": 4.0},
+             "c": {"claims": [], "groundedness": 0.9, "reply_quality": 4.5}}
+    ca = calibrate.claim_agreement(cases)
+    assert ca == {"n_claims": 3, "claim_agreement": round(2 / 3, 4), "claim_kappa": 0.0,
+                  "unsupported_recall": 0.0}
+    assert calibrate.cohen_kappa(95, 100, 5, 0) == 0.0  # always-"supported" judge: no skill
+    ra = calibrate.reply_agreement(cases)
+    assert ra["n_replies"] == 3 and ra["quality_spearman"] == 1.0
+    assert calibrate.sample({str(i): {"groundedness": i / 10} for i in range(10)}, 5) == \
+        ["0", "2", "4", "6", "8"]

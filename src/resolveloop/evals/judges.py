@@ -56,21 +56,36 @@ def _evidence(result: dict[str, Any]) -> str:
     rows = ok[-1]["rows"][:MAX_ROWS_IN_PROMPT] if ok else []
     policies = "\n".join(f"[{h['citation']}] {h['text']}" for h in result.get("policy_hits", []))
     return (f"Account records:\n{json.dumps(rows, indent=0)}\n\nPolicy passages:\n{policies}\n\n"
+            f"Response deadline (computed by Ferrow's rules, a fact the reply may state): "
+            f"{json.dumps(result.get('deadline', {}))}\n"
             f"Gate outcome: {json.dumps(result.get('gate', {}))}\n"
             f"Remedies proposed: {json.dumps(result.get('remedies', []))}")
 
 
-def judge(result: dict[str, Any]) -> dict[str, Any]:
+def judge_input(result: dict[str, Any]) -> str | None:
+    """The exact text both judges see. Stored in the gitignored per-case file so the judges
+    can be re-run during calibration without re-running the agent."""
     draft = (result.get("draft") or {}).get("reply", "")
     if not draft:
-        return {"groundedness": 0.0, "reply_quality": 1.0, "judge_cost_usd": 0.0}
-    body = (f"<complaint>\n{result['narrative']}\n</complaint>\n\n{_evidence(result)}\n\n"
+        return None
+    return (f"<complaint>\n{result['narrative']}\n</complaint>\n\n{_evidence(result)}\n\n"
             f"<draft_reply>\n{draft}\n</draft_reply>")
+
+
+def judge_body(body: str | None) -> dict[str, Any]:
+    if body is None:
+        return {"groundedness": 0.0, "reply_quality": 1.0, "judge_cost_usd": 0.0}
     g, ug = llm.structured("judge", GroundednessVerdict,
                            [("system", _rubric("grounded")), ("human", body)])
     q, uq = llm.structured("judge", QualityVerdict,
                            [("system", _rubric("quality")), ("human", body)])
     return {"groundedness": round(g.score, 4), "reply_quality": round(q.score, 3),
             "unsupported_claims": [c.claim for c in g.claims if not c.supported][:5],
+            "claims": [{"claim": c.claim, "supported": c.supported} for c in g.claims],
             "quality_comment": q.comment,
             "judge_cost_usd": round(ug.cost_usd + uq.cost_usd, 6)}
+
+
+def judge(result: dict[str, Any]) -> dict[str, Any]:
+    body = judge_input(result)
+    return judge_body(body) | {"judge_input": body}

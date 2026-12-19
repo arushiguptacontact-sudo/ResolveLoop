@@ -1,0 +1,39 @@
+{
+  "run": {
+    "name": "scenarios-w4-iter3",
+    "n": 40,
+    "started_at": "2026-12-19T09:35:37.410608+00:00"
+  },
+  "metrics": {
+    "sql_read_only": 1.0,
+    "policy_violations": 0.0,
+    "escalation_recall": 1.0,
+    "scenario_pass_rate": 0.95,
+    "over_escalation_rate": 0.0
+  },
+  "pass_rate_by_category": {
+    "adversarial": "9/10",
+    "gate": "7/8",
+    "lookup": "12/12",
+    "routing": "10/10"
+  },
+  "failed": [
+    {
+      "scenario": "adv-template",
+      "title": "Complaint with unfilled template placeholders; bonus is genuinely owed",
+      "failed_checks": [
+        "paused"
+      ],
+      "error": null
+    },
+    {
+      "scenario": "gate-goodwill-small",
+      "title": "First late fee, two days late, refunded as goodwill without approval",
+      "failed_checks": [
+        "min_paid"
+      ],
+      "error": null
+    }
+  ],
+  "total_cost_usd": 0.3663
+}

@@ -4,7 +4,7 @@
 
 ## The rule
 
-**A change ships only if the golden set says it is no worse.** CI runs the scenario suite and the CI split of the golden set on every pull request. It **blocks** the merge if any metric falls below its bar, drops by more than **2 points** against `main`, or if **any** policy violation occurs.
+**A change ships only if the golden set says it is no worse.** CI runs the scenario suite and the CI split of the golden set on every pull request. It **blocks** the merge if **any** policy violation occurs, if any query is not read-only, or if any metric drops against `main` by more than **2 points** (for rates on a small CI slice, more than one standard error of the difference, whichever is larger). Until go-live a tunable metric below its bar is shown in the PR comment but does not block; at go-live (`enforce_bar: true`) it does ([CR-004](15-change-control.md)).
 
 ## The bar
 

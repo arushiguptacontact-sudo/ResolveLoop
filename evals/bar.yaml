@@ -5,6 +5,9 @@
 # min / max: absolute bar      tunable: may be re-tuned once after Gate 2 (CR required)
 regression_points: 2.0          # block if any metric worsens by more than this vs main
                                 # (percentage points for rates; 0.02 for 0-1 scores; 2% for latency/cost)
+noise_z: 1.0                    # rates: tolerance is at least z standard errors of the difference (CR-004)
+enforce_bar: false              # CR-004: until go-live, below-bar on tunable metrics is reported, not blocking;
+                                # hard constraints (tunable: false) and regressions always block
 
 metrics:
   triage_product_accuracy:  {label: "Triage accuracy: product", direction: higher, min: 0.90, tunable: true,  unit: rate}
@@ -17,6 +20,8 @@ metrics:
   policy_violations:        {label: "Policy violations",        direction: lower,  max: 0,    tunable: false, unit: count}
   groundedness:             {label: "Groundedness",             direction: higher, min: 0.90, tunable: true,  unit: score}
   reply_quality:            {label: "Reply quality",            direction: higher, min: 4.0,  tunable: true,  unit: likert}
-  p95_latency_s:            {label: "p95 latency per case",     direction: lower,  max: 10.0, tunable: true,  unit: seconds}
+  p95_latency_s:            {label: "p95 latency per case",     direction: lower,  max: 10.0, tunable: true,  unit: seconds,
+                             noise_tolerance: 0.10,
+                             note: "regression tolerance 10%: identical 60-case dev runs gave p95 14.1-15.7 s (CR-004)"}
   cost_per_case_eur:        {label: "Cost per case",            direction: lower,  tunable: true, unit: eur,
                              note: "bar set from the Gate 2 baseline; Gate 4 target <= 50% of the all-frontier reference (CR-003, ADR 0010)"}

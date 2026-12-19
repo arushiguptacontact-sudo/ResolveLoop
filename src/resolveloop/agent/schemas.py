@@ -22,10 +22,11 @@ class TriageOutput(BaseModel):
     issue: IssueLabel = Field(description="The single best-fitting issue category.")
     flags: list[Flag] = Field(
         default_factory=list,
-        description="scam: the customer was tricked into paying or sharing codes; "
-        "vulnerability: hardship, bereavement, illness, language barrier or distress; "
-        "out_of_scope: not about a Ferrow product (e.g. a credit-report request); "
-        "account_restriction: account frozen, restricted or closed by the bank under review.")
+        description="Only flags the complaint clearly shows, as defined in the instructions "
+        "(scam: the customer was tricked into paying or sharing a code; vulnerability: a stated "
+        "circumstance such as illness, bereavement, hardship, gambling harm or limited English; "
+        "out_of_scope: not about any Ferrow product; account_restriction: Ferrow froze, "
+        "blocked or closed the account). Usually empty.")
     urgency: Literal["low", "normal", "high"]
     summary: str = Field(description="One neutral sentence: what happened and what the "
                          "customer wants. No personal data.")

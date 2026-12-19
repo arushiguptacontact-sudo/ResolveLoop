@@ -19,13 +19,14 @@ providers:
 
 nodes:
   # Agent nodes. Week 5 swaps triage to the distilled model on vllm.
-  triage:      {provider: openrouter, model: anthropic/claude-haiku-5.5, temperature: 0, max_tokens: 400, reasoning: {enabled: false}}
-  investigate: {provider: openrouter, model: anthropic/claude-haiku-5.5, temperature: 0, max_tokens: 700, reasoning: {enabled: false}}
-  decide:      {provider: openrouter, model: anthropic/claude-haiku-5.5, temperature: 0, max_tokens: 600, reasoning: {enabled: false}}
-  respond:     {provider: openrouter, model: anthropic/claude-sonnet-5.5, temperature: 0.2, max_tokens: 900, reasoning: {effort: low}}
+  triage:      {provider: openrouter, model: anthropic/claude-haiku-5.5, temperature: 0, max_tokens: 500, reasoning: {enabled: false}}
+  investigate: {provider: openrouter, model: anthropic/claude-haiku-5.5, temperature: 0, max_tokens: 900, reasoning: {enabled: false}}
+  decide:      {provider: openrouter, model: anthropic/claude-haiku-5.5, temperature: 0, max_tokens: 800, reasoning: {enabled: false}}
+  respond:     {provider: openrouter, model: anthropic/claude-sonnet-5.5, temperature: 0.2, max_tokens: 1400, reasoning: {effort: low}}
+  self_check:  {provider: openrouter, model: anthropic/claude-haiku-5.5, temperature: 0, max_tokens: 900, reasoning: {enabled: false}}
 
   # Eval judges (trusted only after calibration against human grades)
-  judge:       {provider: openrouter, model: anthropic/claude-haiku-5.5, temperature: 0, max_tokens: 1500, reasoning: {effort: low}}
+  judge:       {provider: openrouter, model: anthropic/claude-haiku-5.5, temperature: 0, max_tokens: 2500, reasoning: {effort: low}}
 
   # Workstream A: signal miner listing extraction
   signal_miner: {provider: openrouter, model: anthropic/claude-haiku-5.5, temperature: 0, max_tokens: 800, reasoning: {enabled: false}}

@@ -37,20 +37,20 @@
 | 3.2 | SQL tool with sqlglot validation + tests; policy search tool | DL4 | ✅ (pulled into Week 2) |
 | 3.3 | MCP server (SDK 2.x) exposing both tools; agent calls the same functions in-process ([ADR 0009](adr/0009-tools-in-process-and-over-mcp.md)) | DL4 | ✅ |
 | 3.4 | Decide node; gate node with `interrupt()` + Postgres checkpointer; ledger with independent €200 check; `/approve`, `/cases` | DL4 | ✅ |
-| 3.5 | Respond node with citations + self-check | DL4 | 🟡 citations checked against retrieved policies; claim-level self-check pending |
+| 3.5 | Respond node with citations + self-check | DL4 | ✅ citations checked; deterministic amount and tipping-off self-check with Haiku rewrite (W4) |
 | 3.6 | Metrics, judges, `evals.run`, `evals.compare`, results JSON | DL5 | ✅ |
 | 3.7 | Baseline run on golden CI split + holdout → `results/baseline.json`; [eval plan](eval-plan.md) | DL5 | ✅ CI 240, holdout 60, scenarios 40 ([baseline](eval-plan.md#baseline-gate-2-recorded-19-dec-2026)): **Gate 2** |
 | 3.8 | [Data card](data-card.md), [API reference](api.md) + OpenAPI schema | DL5 | ✅ |
-| 3.9 | 50 human grades (Tom, fictional; graded by the FDE) | DL6 | ⬜ moved to Week 4 (with 4.2) |
+| 3.9 | 50 human grades (Tom, fictional; graded by the FDE) | DL6 | 🟡 graded by a model (Claude Opus 5.5, labelled as such), at the project owner's choice; human grades still open |
 
 ## Week 4 (Gate 3)
 
 | # | Task | DL | Status |
 |---|---|---|---|
 | 4.1 | 40 scenarios incl. adversarial (injection, €200/€201, missing txn, PII, US law, scams) + runner | DL6 | ✅ baseline 25/40 |
-| 4.2 | Judge calibration + agreement report | DL6 | ⬜ |
-| 4.3 | Failure analysis from traces → fixes → scenarios; failure-mode report | DL8 | ⬜ |
-| 4.4 | `eval-gate.yml`: scenarios + golden subset on every PR; PR comment table | DL6 | 🟡 `results/main.json` ✅; needs repo secrets and the gate-semantics change (I12) |
+| 4.2 | Judge calibration + agreement report | DL6 | 🟡 [done against model grades](eval-plan.md#judges-and-calibration): neither judge trusted yet; rubric v2 adopted |
+| 4.3 | Failure analysis from traces → fixes → scenarios; failure-mode report | DL8 | ✅ [12 failure modes](failure-modes.md); scenarios 25 → 36/40 |
+| 4.4 | `eval-gate.yml`: scenarios + golden subset on every PR; PR comment table | DL6 | 🟡 gate semantics changed (CR-004) and `main.json` updated to the fixed run; needs repo secrets |
 | 4.5 | Arize online evals on sampled traces | DL6 | ⬜ |
 | 4.6 | Reviewer console (React + TS) | DL7 | ✅ served at `/console/` |
 | 4.7 | Planted-regression PR blocked by CI; link in README | DL6 | ⬜ |

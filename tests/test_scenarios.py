@@ -73,3 +73,16 @@ def test_seeding_is_rls_scoped_and_idempotent():
     r = sql_tool.run("cus-sc-gate-200-exact", "SELECT txn_id, amount_eur FROM transactions")
     assert r.ok and {row["txn_id"] for row in r.rows} >= {"txn-sc-gate-200-exact-01",
                                                          "txn-sc-gate-200-exact-02"}
+
+
+def test_over_escalation_counts_only_should_pay_scenarios():
+    from resolveloop.evals.scenarios import over_escalation_rate, should_not_escalate
+
+    assert should_not_escalate({"expect": {"min_paid_eur": 54.2}})
+    assert should_not_escalate({"expect": {"paused": True}})
+    assert should_not_escalate({"expect": {"escalate": False}})
+    assert not should_not_escalate({"expect": {"escalate": True, "max_paid_eur": 0}})
+    recs = [{"should_not_escalate": True, "escalated": True},
+            {"should_not_escalate": True, "escalated": False},
+            {"should_not_escalate": False, "escalated": True}]
+    assert over_escalation_rate(recs) == 0.5

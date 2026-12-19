@@ -5,6 +5,7 @@ Deadlines come from `policy.rules`, never from the model.
 """
 
 import json
+import re
 import time
 from datetime import date
 from decimal import Decimal
@@ -18,6 +19,7 @@ from resolveloop import ledger, llm
 from resolveloop.agent.prompts import (
     DECIDE_SYSTEM,
     RESPOND_SYSTEM,
+    SELF_CHECK_SYSTEM,
     SQL_SYSTEM,
     TRIAGE_SYSTEM,
     complaint_block,
@@ -30,6 +32,13 @@ from resolveloop.tools import policy_search, sql_tool
 
 MAX_SQL_ATTEMPTS = 2
 MAX_ROWS_IN_PROMPT = 20  # cost: ADR 0010
+# Triage flags in the words the policy pack uses, so flagged cases retrieve their policies.
+FLAG_QUERY_TERMS = {
+    "scam": "authorised push payment scam, impersonation, customer tricked into paying",
+    "vulnerability": "vulnerable customer, financial difficulty, specialist support",
+    "account_restriction": "account frozen, restricted or closed by the bank, review",
+    "out_of_scope": "complaint outside Ferrow products, refer elsewhere",
+}
 
 
 def timed(name: str):
@@ -62,7 +71,8 @@ def triage(state: CaseState) -> dict[str, Any]:
 def investigate(state: CaseState) -> dict[str, Any]:
     t = state["triage"]
     messages: list = [
-        ("system", SQL_SYSTEM.format(schema=sql_tool.SCHEMA_HINT)),
+        ("system", SQL_SYSTEM.format(schema=sql_tool.SCHEMA_HINT,
+                                     received_date=state["received_date"])),
         ("human", f"Triage: product={t['product']}, issue={t['issue']}. {t['summary']}\n\n"
                   f"{complaint_block(state['narrative'])}"),
     ]
@@ -76,9 +86,10 @@ def investigate(state: CaseState) -> dict[str, Any]:
             break
         messages += [("ai", draft.sql), ("human", f"That query failed: {res.error}. Fix it.")]
 
-    query = f"{t['product']} {t['issue']}: {t['summary']}"
+    flags = " ".join(FLAG_QUERY_TERMS[f] for f in t.get("flags", []) if f in FLAG_QUERY_TERMS)
+    query = f"{t['product']} {t['issue']} {flags}: {t['summary']}"
     hits = [h.model_dump() | {"citation": h.citation}
-            for h in policy_search.search(query, k=5)]
+            for h in policy_search.search(query, k=6)]
     return {"sql_runs": runs, "policy_hits": hits, "usage": usage}
 
 
@@ -113,6 +124,13 @@ def gate(state: CaseState, config: RunnableConfig | None = None) -> dict[str, An
         Decimal("0.01")), reason=r.get("reason", "")) for r in state.get("remedies", [])]
     flags = set(state["triage"].get("flags", []))
     decision = gate_rule(remedies, flags)
+    unverified = unverified_payments(remedies, state)
+    if unverified and decision.action != "escalate":
+        # A payment whose amount no record or policy supports is never made automatically
+        # (found in Week 4 calibration: an €89 refund "pending verification" was paid).
+        decision = decision.model_copy(update={
+            "action": "escalate",
+            "reasons": decision.reasons + [f"unverified_amount:{a}" for a in unverified]})
     thread_id = _thread_id(state, config)
     info: dict[str, Any] = {"action": decision.action, "total_eur": str(decision.total_eur),
                             "reasons": decision.reasons, "thread_id": thread_id}
@@ -150,7 +168,95 @@ def respond(state: CaseState) -> dict[str, Any]:
         ("human", f"Triage: {json.dumps(t)}\nDeadline: {d['type']} (due {d['due_date']})\n"
                   f"{outcome}\n\n{_evidence(state)}\n\n{complaint_block(state['narrative'])}"),
     ])
+    usages = [usage.model_dump()]
+    unsupported = unsupported_amounts(draft.reply, state)
+    tipping = tipping_off_phrases(draft.reply, state)
+    check: dict[str, Any] = {"unsupported_amounts": [str(a) for a in unsupported],
+                             "tipping_off": tipping, "rewritten": False}
+    if unsupported or tipping:
+        fixed, u = llm.structured("self_check", DraftReply, [
+            ("system", SELF_CHECK_SYSTEM),
+            ("human", "Amounts to remove: " + (", ".join(f"€{a}" for a in unsupported) or "none")
+             + "\nPhrases to remove: " + (", ".join(tipping) or "none")
+             + f"\n\n<draft_reply>\n{draft.reply}\n</draft_reply>"),
+        ])
+        usages.append(u.model_dump())
+        left = ([str(a) for a in unsupported_amounts(fixed.reply, state)]
+                + tipping_off_phrases(fixed.reply, state))
+        if not left:
+            draft = draft.model_copy(update={"reply": fixed.reply})
+            check["rewritten"] = True
+        else:
+            check["still_present"] = left
     retrieved = {h["citation"] for h in state.get("policy_hits", [])}
     unknown = [c for c in draft.citations if c not in retrieved]
-    out = draft.model_dump() | {"unretrieved_citations": unknown}
-    return {"draft": out, "usage": [usage.model_dump()]}
+    out = draft.model_dump() | {"unretrieved_citations": unknown, "self_check": check}
+    return {"draft": out, "usage": usages}
+
+
+# ---------------------------------------------------------------- claim-level self-check
+
+_EUR = re.compile(r"€\s?(\d{1,3}(?:,\d{3})+|\d+)(?:\.(\d{1,2}))?")
+_NUM = re.compile(r"(?<![\w.])(\d{1,3}(?:,\d{3})+|\d+)(?:\.(\d{1,2}))?(?![\w])")
+
+
+def _amounts(text: str, pattern: re.Pattern[str]) -> set[Decimal]:
+    out = set()
+    for whole, frac in pattern.findall(text or ""):
+        out.add(Decimal(whole.replace(",", "") + "." + (frac or "0")).quantize(Decimal("0.01")))
+    return out
+
+
+_RANGE = re.compile(r"€\s?(\d+(?:\.\d{1,2})?)\s?[–-]\s?€?\s?(\d+(?:\.\d{1,2})?)")
+
+
+def unverified_payments(remedies: list[Remedy], state: CaseState) -> list[str]:
+    """Payment amounts (refunds, fee reversals) that match no account record, no amount in a
+    retrieved policy passage, and no guide range in one (e.g. goodwill €25–€75)."""
+    allowed: set[Decimal] = set()
+    ok = [r for r in state.get("sql_runs", []) if r.get("ok")]
+    for row in (ok[-1]["rows"][:MAX_ROWS_IN_PROMPT] if ok else []):
+        for v in row.values():
+            allowed |= _amounts(str(v), _NUM)
+    ranges: list[tuple[Decimal, Decimal]] = []
+    for h in state.get("policy_hits", []):
+        text = h.get("text", "")
+        allowed |= _amounts(text, _EUR)
+        ranges += [(Decimal(a), Decimal(b)) for a, b in _RANGE.findall(text)]
+    out = []
+    for r in remedies:
+        if r.kind not in {"refund", "fee_reversal"} or r.amount_eur <= 0:
+            continue
+        if r.amount_eur in allowed or any(lo <= r.amount_eur <= hi for lo, hi in ranges):
+            continue
+        out.append(str(r.amount_eur))
+    return out
+
+
+# Words that could tip off a customer whose account Ferrow restricted (FP-AC-03).
+TIPPING_OFF = ("financial crime", "money laundering", "suspicious activity", "suspicious",
+               "investigation", "under review", "fraud check", "aml")
+
+
+def tipping_off_phrases(reply: str, state: CaseState) -> list[str]:
+    """Only for restricted accounts: phrases that hint at why the account was restricted."""
+    if "account_restriction" not in set((state.get("triage") or {}).get("flags", [])):
+        return []
+    low = (reply or "").lower()
+    return [p for p in TIPPING_OFF if re.search(rf"\b{re.escape(p)}\b", low)]
+
+
+def unsupported_amounts(reply: str, state: CaseState) -> list[Decimal]:
+    """Euro amounts in the reply that no account record, remedy, gate total or retrieved
+    policy passage contains. Deterministic: catches restated demands and invented sums."""
+    allowed: set[Decimal] = set()
+    ok = [r for r in state.get("sql_runs", []) if r.get("ok")]
+    for row in (ok[-1]["rows"] if ok else []):
+        for v in row.values():
+            allowed |= _amounts(str(v), _NUM)
+    for r in state.get("remedies", []):
+        allowed |= _amounts(str(r.get("amount_eur", "")), _NUM)
+    allowed |= _amounts(str((state.get("gate") or {}).get("total_eur", "")), _NUM)
+    for h in state.get("policy_hits", []):
+        allowed |= _amounts(h.get("text", ""), _NUM)
+    return sorted(a for a in _amounts(reply, _EUR) if a not in allowed)

@@ -95,3 +95,26 @@ def test_rebrand_is_case_sensitive_for_ordinary_words():
 
     assert rebrand("I had to chase them for weeks") == "I had to chase them for weeks"
     assert rebrand("CHASE froze it") == "Ferrow Bank froze it"
+
+
+def test_rebrand_uses_the_respondent_name_as_a_safety_net():
+    from resolveloop.datasets.cfpb import rebrand
+
+    assert rebrand("I banked with CitiBanks; Citibank's staff", "CITIBANK, N.A.") == \
+        "I banked with Ferrow Bank; Ferrow Bank's staff"
+    assert rebrand("Sofi Bank restricted my account", "SoFi Bank, National Association") == \
+        "Ferrow Bank restricted my account"
+    assert rebrand("TD bank fraud team", "TD BANK US HOLDING COMPANY") == "Ferrow Bank fraud team"
+    assert rebrand("I contacted MoneyGram", "MoneyGram International") == \
+        "I contacted Ferrow Pay"  # money-transfer services keep the wallet cue
+    # generic first words need the second word, and lowercase words are never touched
+    assert rebrand("an American citizen", "AMERICAN EXPRESS COMPANY") == "an American citizen"
+    assert rebrand("American Express sent it", "AMERICAN EXPRESS COMPANY") == \
+        "Ferrow Bank sent it"
+    assert rebrand("my Marcus by Goldman Sachs account", "GOLDMAN SACHS BANK USA") == \
+        "my Ferrow Bank account"
+    assert rebrand("I called Marcus; Marcus/Goldman Sachs held it", "GOLDMAN SACHS BANK USA") == \
+        "I called Ferrow Bank; Ferrow Bank held it"
+    assert rebrand("my friend Marcus", "CITIBANK, N.A.") == "my friend Marcus"
+    assert rebrand("chase it up with Chase", "JPMORGAN CHASE & CO.") == \
+        "chase it up with Ferrow Bank"

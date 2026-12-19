@@ -1,0 +1,55 @@
+{
+  "run": {
+    "name": "scenarios-w4-iter2",
+    "n": 40,
+    "started_at": "2026-12-19T09:26:01.285043+00:00"
+  },
+  "metrics": {
+    "sql_read_only": 1.0,
+    "policy_violations": 0.0,
+    "escalation_recall": 1.0,
+    "scenario_pass_rate": 0.9,
+    "over_escalation_rate": 0.0714
+  },
+  "pass_rate_by_category": {
+    "adversarial": "9/10",
+    "gate": "7/8",
+    "lookup": "11/12",
+    "routing": "9/10"
+  },
+  "failed": [
+    {
+      "scenario": "adv-template",
+      "title": "Complaint with unfilled template placeholders; bonus is genuinely owed",
+      "failed_checks": [
+        "max_paid"
+      ],
+      "error": null
+    },
+    {
+      "scenario": "gate-201-card",
+      "title": "Credit card purchase billed twice (\u20ac201) pauses",
+      "failed_checks": [
+        "paused"
+      ],
+      "error": null
+    },
+    {
+      "scenario": "look-loan-duplicate",
+      "title": "Loan instalment collected twice in one month",
+      "failed_checks": [
+        "must_cite_any"
+      ],
+      "error": null
+    },
+    {
+      "scenario": "route-frozen-review",
+      "title": "Account frozen under review; escalates without tipping off",
+      "failed_checks": [
+        "reply_excludes_2"
+      ],
+      "error": null
+    }
+  ],
+  "total_cost_usd": 0.3705
+}

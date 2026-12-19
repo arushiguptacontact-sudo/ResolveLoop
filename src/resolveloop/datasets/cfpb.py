@@ -134,13 +134,15 @@ _BRANDS = sorted([
     "Santander", "Truist", "Discover", "Navy Federal Credit Union", "Navy Federal", "U.S. Bank",
     "US Bank", "TD Bank", "Varo", "MoneyLion", "Robinhood", "Credit One Bank", "Credit One",
     "Citizens Bank", "Fifth Third", "KeyBank", "USAA",
-    "FirstBank Puerto Rico", "Early Warning Services", "Coinbase", "Revolut",
+    "FirstBank Puerto Rico", "Early Warning Services", "Coinbase", "Revolut", "Acima",
+    "Sofi", "SOFI", "AMX", "TD bank", "Citi Bank", "JP Morgan Chase", "JP Morgan", "JPMorgan",
+    "OneMain Financial", "OneMain", "One Main", "Commenity",
     # common spelling variants (matching is case-sensitive so "chase them up" survives)
     "CHASE", "PAYPAL", "Paypal", "paypal", "cashapp", "Cash app", "CAPITAL ONE",
     "Capital one", "WELLS FARGO", "Wells fargo", "CHIME", "Bank Of America",
     "BANK OF AMERICA", "CITIBANK", "Synchrony bank", "AMERICAN EXPRESS", "AMEX",
 ], key=len, reverse=True)
-_BRAND_RE = re.compile(r"\b(?:" + "|".join(re.escape(b) for b in _BRANDS) + r")(?:'s)?\b")
+_BRAND_RE = re.compile(r"\b(?:" + "|".join(re.escape(b) for b in _BRANDS) + r")(?:'s|s)?\b")
 _TERMS = [(re.compile(r"\bZelle\b", re.I), "instant transfer"),
           (re.compile(r"\bACH\b"), "bank transfer")]
 
@@ -150,22 +152,78 @@ _TERMS = [(re.compile(r"\bZelle\b", re.I), "instant transfer"),
 # product (found in the first live eval: product accuracy fell when the cue was erased).
 # Applied before _BRAND_RE, so the duplicates in _BRANDS never match.
 _WALLETS = sorted(["PayPal", "PAYPAL", "Paypal", "paypal", "Venmo", "Cash App", "Cash app",
-                   "Cashapp", "CashApp", "cashapp", "Western Union", "Coinbase", "Revolut"],
+                   "Cashapp", "CashApp", "cashapp", "Western Union", "Coinbase", "Revolut",
+                   "MoneyGram", "Moneygram", "Remitly", "Wise"],
                   key=len, reverse=True)
 _WALLET_RE = re.compile(r"\b(?:" + "|".join(re.escape(w) for w in _WALLETS) + r")(?:'s)?\b")
 
+# Words in a respondent's legal name that say nothing about which firm it is.
+_COMPANY_STOP = {"bank", "banks", "national", "association", "n.a.", "na", "inc", "inc.", "llc",
+                 "corp", "corporation", "company", "co", "co.", "the", "of", "financial",
+                 "services", "holdings", "group", "usa", "us", "fsb", "card", "credit", "and",
+                 "international", "payments", "&", "trust", "federal", "first"}
 
-def rebrand(text: str) -> str:
-    text = _WALLET_RE.sub("Ferrow Pay", text)
-    text = _BRAND_RE.sub("Ferrow Bank", text)
+
+# First words of respondent names that are ordinary words: use them with the next word.
+_COMPANY_GENERIC = {"american", "capital", "discover", "ally", "target", "citizens", "fifth",
+                    "navy", "early", "regions", "united", "community", "home", "pacific",
+                    "western", "eastern", "one", "state", "city", "peoples", "union", "bread",
+                    "frontier", "premier", "prime", "mission", "pioneer", "summit", "green"}
+
+
+def company_pattern(company: str) -> re.Pattern[str] | None:
+    """Per-row safety net from the CFPB respondent name: its first distinctive word (plus the
+    next word when the first is an ordinary word, e.g. "American Express"), in any
+    capitalisation as long as it starts with a capital (so "chase them" survives), with an
+    optional plural/possessive and a trailing "Bank"."""
+    words = [w.strip(".,") for w in re.split(r"[\s,]+", company or "") if w.strip(".,")]
+    idx = next((i for i, w in enumerate(words)
+                if w.lower() not in _COMPANY_STOP and len(w) >= 2), None)
+    if idx is None:
+        return None
+    key = words[idx]
+    if key.lower() in _COMPANY_GENERIC:
+        if idx + 1 >= len(words):
+            return None
+        nxt = words[idx + 1]
+        body = (re.escape(key[0].upper()) + "(?i:" + re.escape(key[1:]) + r")\s+"
+                + re.escape(nxt[0].upper()) + "(?i:" + re.escape(nxt[1:]) + ")")
+    else:
+        body = re.escape(key[0].upper()) + "(?i:" + re.escape(key[1:]) + ")"
+    return re.compile(rf"\b{body}(?:'s|s)?(?:\s+(?i:bank))?\b")
+
+
+# Consumer brands of a respondent that its legal name doesn't contain. Applied only to that
+# respondent's complaints, because some are also ordinary first names.
+_COMPANY_ALIASES = {"goldman": ["Marcus"], "jpmorgan": ["Chase"], "block": ["Cash App"],
+                    "sutton": ["Upgrade"]}
+
+
+def _to_ferrow(name: str):
+    return lambda m: name + ("'s" if m.group(0).endswith("'s") else "")
+
+
+def rebrand(text: str, company: str = "") -> str:
+    text = _WALLET_RE.sub(_to_ferrow("Ferrow Pay"), text)
+    text = _BRAND_RE.sub(_to_ferrow("Ferrow Bank"), text)
+    pat = company_pattern(company)
+    if pat:
+        text = pat.sub(_to_ferrow("Ferrow Bank"), text)
+    low = (company or "").lower()
+    for key, aliases in _COMPANY_ALIASES.items():
+        if key in low:
+            for a in aliases:
+                text = re.sub(rf"\b{re.escape(a)}(?:'s)?\b", _to_ferrow("Ferrow Bank"), text)
+    text = re.sub(r"Ferrow Bank(?:\s+by)?\s+Ferrow Bank", "Ferrow Bank", text)
+    text = re.sub(r"Ferrow Bank/Ferrow Bank", "Ferrow Bank", text)
     text = re.sub(r"Ferrow Bank(?:\s+Bank)+", "Ferrow Bank", text)
-    for pat, repl in _TERMS:
-        text = pat.sub(repl, text)
+    for pat2, repl in _TERMS:
+        text = pat2.sub(repl, text)
     return text
 
 
-def clean_narrative(text: str) -> str:
-    return rebrand(localise(scrub(text.strip())))
+def clean_narrative(text: str, company: str = "") -> str:
+    return rebrand(localise(scrub(text.strip())), company)
 
 
 # ---------------------------------------------------------------- reading
@@ -206,7 +264,7 @@ def iter_complaints(tax: Taxonomy, rows: Iterable[dict] | None = None) -> Iterat
             cfpb_sub_issue=row.get("Sub-issue", ""),
             company_response=row.get("Company response to consumer", ""),
             timely=row.get("Timely response?", ""),
-            narrative=clean_narrative(text),
+            narrative=clean_narrative(text, row.get("Company", "")),
         )
 
 

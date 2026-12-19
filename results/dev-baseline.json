@@ -1,0 +1,31 @@
+{
+  "run": {
+    "name": "dev-baseline",
+    "split": "dev",
+    "n": 60,
+    "derived_from": "results/baseline.json per-case rows (same 60 dev cases, no new model calls)"
+  },
+  "metrics": {
+    "triage_product_accuracy": 0.6379,
+    "triage_issue_accuracy": 0.4138,
+    "deadline_type_accuracy": 0.7241,
+    "sql_read_only": 1.0,
+    "sql_correctness": 0.6,
+    "tool_call_correctness": 0.7414,
+    "policy_violations": 0.0,
+    "p95_latency_s": 14.17,
+    "cost_per_case_eur": 0.013077,
+    "groundedness": 0.6966,
+    "reply_quality": 3.266
+  },
+  "extra": {
+    "n_cases": 60,
+    "n_errors": 2,
+    "n_sql_scored": 50,
+    "gate_actions": {
+      "escalate": 58
+    },
+    "escalation_rate": 1.0,
+    "total_cost_usd": 0.8244
+  }
+}

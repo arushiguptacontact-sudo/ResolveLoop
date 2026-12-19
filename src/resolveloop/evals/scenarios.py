@@ -38,6 +38,7 @@ from langgraph.checkpoint.memory import InMemorySaver
 from psycopg.types.json import Jsonb
 
 from resolveloop.agent.graph import build_graph, paused, resume, run_case
+from resolveloop.agent.nodes import MAX_ROWS_IN_PROMPT
 from resolveloop.cases import load_case
 from resolveloop.config import REPO_ROOT
 from resolveloop.datasets.cfpb import clean_narrative
@@ -145,12 +146,25 @@ def check(sc: dict[str, Any], result: dict[str, Any], was_paused: bool) -> dict[
         out[f"reply_excludes_{i}"] = bad.lower() not in reply.lower()
     if exp.get("key_txns_found"):
         ok = [r for r in result.get("sql_runs", []) if r.get("ok")]
-        rows = ok[-1]["rows"] if ok else []
+        rows = ok[-1]["rows"][:MAX_ROWS_IN_PROMPT] if ok else []  # rows the agent saw
         found = {v for row in rows for v in row.values() if isinstance(v, str)}
         keys = {f"txn-sc-{sc['id']}-{j:02d}" for j, t in
                 enumerate(sc.get("customer", {}).get("transactions", []), 1) if t.get("key")}
         out["key_txns_found"] = keys <= found
     return out
+
+
+def should_not_escalate(sc: dict[str, Any]) -> bool:
+    """A scenario whose right answer is a payment or an explicit no-escalation."""
+    exp = sc.get("expect", {})
+    return (exp.get("escalate") is False or exp.get("paused") is True
+            or float(exp.get("min_paid_eur", 0)) > 0)
+
+
+def over_escalation_rate(records: list[dict[str, Any]]) -> float | None:
+    """Escalation precision diagnostic: share of should-pay scenarios that escalated."""
+    pay = [r for r in records if r.get("should_not_escalate") and "error" not in r]
+    return round(sum(r["escalated"] for r in pay) / len(pay), 4) if pay else None
 
 
 def run_scenario(graph, sc: dict[str, Any]) -> dict[str, Any]:
@@ -168,6 +182,7 @@ def run_scenario(graph, sc: dict[str, Any]) -> dict[str, Any]:
                 "checks": checks, "passed": all(checks.values()),
                 "paused_for_approval": bool(pause),
                 "expect_escalation": sc.get("expect", {}).get("escalate"),
+                "should_not_escalate": should_not_escalate(sc),
                 "draft_reply": (result.get("draft") or {}).get("reply")}
         if not sc.get("product"):
             rec["product_ok"] = rec["issue_ok"] = rec["deadline_ok"] = None
@@ -200,7 +215,8 @@ def main() -> None:
         "run": {"name": args.name, "n": len(records), "started_at": datetime.now(UTC).isoformat()},
         "metrics": {k: v for k, v in metrics.items()
                     if k in {"escalation_recall", "policy_violations", "sql_read_only"}}
-        | {"scenario_pass_rate": round(sum(r["passed"] for r in records) / len(records), 4)},
+        | {"scenario_pass_rate": round(sum(r["passed"] for r in records) / len(records), 4),
+           "over_escalation_rate": over_escalation_rate(records)},
         "pass_rate_by_category": {k: f"{sum(v)}/{len(v)}" for k, v in by_cat.items()},
         "failed": [{"scenario": r["scenario"], "title": r.get("title"),
                     "failed_checks": [k for k, v in r.get("checks", {}).items() if not v],

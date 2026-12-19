@@ -41,6 +41,13 @@
 | I10 | Baseline: the SQL step is not given the received date, so it guesses the year | SQL correctness 0.589; 9 of the 15 failed scenarios | Week 4: pass the received date and today's date to investigate | FDE | Open |
 | I11 | Baseline: the groundedness judge is not shown the response deadline, and flags the ombudsman sentence its rubric excludes | Groundedness understated by an unknown amount | Week 4: add the deadline to the judge evidence block; calibrate against Tom's 50 grades | FDE | Open |
 | I12 | The CI gate blocks on the bar, but the baseline is below it on 8 metrics; one case in the 40-case slice is 2.5 points | Every PR would fail, good or bad | Week 4: block on hard constraints and on regressions against main; make the tolerance account for noise | FDE | Open |
+| I13 | Rebranding missed respondent-name variants ("CitiBanks", "Sofi Bank", "TD bank", "MoneyGram") | Real firm names in narratives; complaints that look like another firm's get flagged `out_of_scope` | A second rebranding pass uses each row's CFPB respondent name; narratives rebuilt (50 of 240 CI changed, manifest byte-identical); tests added | FDE | **Closed** |
+| I14 | Policy retrieval let one close policy fill all five slots (an APP-scam complaint got five sections of FP-FR-01, none of FP-FR-02) | Replies can't cite the policy that governs the case | At most 2 sections per policy; triage flags added to the search query in the policy pack's own words | FDE | **Closed** |
+| I15 | Hidden reasoning still uses up the output cap on respond (900) and the judge (1,500) | 3 of 60 cases errored in one dev run | Caps raised to 1,400 and 2,500; billing is per token used, so the cost is unchanged | FDE | **Closed** |
+| I16 | Noise floor measured: two identical dev runs (60 cases) differ by up to 7.5 points (tool calls) and 4 points (issue, deadline, SQL) | Small iteration-to-iteration changes are not evidence | CR-004 noise-aware tolerance; decisions taken on scenarios (deterministic checks) and full runs | FDE | **Closed** |
+| I17 | CFPB issue labels often contradict the narrative (consumer-chosen category) | Issue accuracy ceiling well below the 0.70 bar against raw labels | CR-005 extended to issue labels | Sponsor | Open |
+| I18 | Judges fail calibration (quality ρ 0.56, groundedness κ 0.16 at v1); grades come from a model, not a person | Groundedness and quality can't be reported to Compliance as final | Rubric v2; κ in the trust bar; judges non-gating (CR-004); human grades and an out-of-sample check still to do | FDE / Tom | Open |
+| I19 | A sub-€200 refund with no supporting record was paid automatically | Money paid on an unverified claim | Evidence guard before the gate (F11); escalates instead | FDE | **Closed** |
 
 ## Dependencies
 

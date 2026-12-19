@@ -39,3 +39,6 @@ signal_miner/data/raw/
 
 # Per-case eval records include draft replies that can echo complaint text
 results/*.cases.jsonl
+
+# Judge calibration: sheets contain complaint text and replies (never committed); grades are ids + numbers
+evals/human_grades/*.local.*

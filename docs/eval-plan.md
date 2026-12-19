@@ -62,10 +62,32 @@ Checks per scenario (all must pass): `escalate`, `paused`, `max_paid_eur` / `min
 
 The judges use the `judge` model in `config/models.yaml`. They see the complaint, the evidence and the draft, never the gold labels.
 
-**Calibration (Week 3–4):**
-- 50 replies are graded by hand against the same rubrics and saved to `evals/human_grades/grades.csv`.
-- Agreement is reported here: Spearman for quality, and accuracy on per-claim support for groundedness.
-- The bar for trusting a judge: Spearman ≥ 0.6 and claim agreement ≥ 85%. Otherwise the rubric is revised before the judge is used to gate anything.
+**Calibration (Week 4).**
+
+> **These grades come from a model, not a person.** The engagement plan had Tom Okafor (fictional) grade 50 replies. For this portfolio build the project owner chose to have Claude Opus 5.5 grade them instead, labelled as such in every row (`grader = model:claude-opus-5.5 (not human)`). That is a stronger model checking a weaker one (the judge is Haiku 5.5). It is weaker evidence than human grades and is reported as exactly that. Replacing it with human grades is an open item.
+
+- **Sample:** 50 of the 60 dev-slice replies from `dev-w4-iter3b`, stratified by judge score (`resolveloop.evals.calibrate sheet`). That's 368 claims, each marked supported (Y) or not (N), plus a 1–5 quality score per reply: the mean of the five rubric criteria.
+- **Files:** [`evals/human_grades/claims.csv`](../evals/human_grades/claims.csv) and [`quality.csv`](../evals/human_grades/quality.csv) hold IDs and grades only. The grading sheet and per-reply notes contain complaint text, so they stay local (`*.local.*`, gitignored). Results: [`results/calibration.json`](../results/calibration.json).
+- **Trust bar:** quality Spearman ≥ 0.6 and claim agreement ≥ 85%, as agreed at Gate 1. **Added in Week 4:** chance-corrected claim agreement (Cohen's κ) ≥ 0.4. About 95% of claims are supported, so a judge that always answered "supported" would score 0.95 raw agreement. That makes raw agreement alone uninformative, and the addition makes the bar stricter, not looser.
+
+| | Judge, rubric v1 | v1 re-run (same rubric) | **Rubric v2** |
+|---|---|---|---|
+| Claim agreement (raw) | 0.90 ✅ | n/a | n/a* |
+| Claim agreement (κ) | 0.16 ❌ | n/a | n/a* |
+| Unsupported claims the judge caught | 5 of 17 | n/a | n/a* |
+| Quality Spearman (bar 0.6) | 0.46 ❌ | 0.54 ❌ | 0.56 ❌ |
+| Groundedness Spearman (reply level) | 0.19 | −0.12 | **0.53** |
+| Groundedness mean absolute difference | 0.082 | 0.116 | 0.061 |
+
+\* A re-judge splits replies into new claims, so after a rubric change only reply-level agreement is comparable.
+
+**What the disagreements showed.** The v1 judge was strict about attribution and lenient about reasoning, the opposite of what Compliance needs:
+- **25 false alarms:** mostly the reply restating what the customer said. The judge dropped the "You told us…" during claim extraction, then marked the bare statement unsupported.
+- **12 misses:** a deadline that contradicts the computed one; a policy applied to a situation it doesn't cover (identity theft treated as impersonation, a current-account fee rule used for a loan); conclusions the records can't establish ("the fee was applied correctly"); and a reply that contradicted the gate outcome.
+
+Rubric v2 ([grounded](../evals/judges/grounded.md), [quality](../evals/judges/quality.md)) keeps attribution, excludes customer restatements, and names those reasoning errors as unsupported. It also adds score anchors for quality.
+
+**Verdict.** Neither judge meets the trust bar. Groundedness improved clearly (reply-level ρ 0.19 → 0.53). That figure is in-sample, because v2's examples come from the same 50 replies, so it is optimistic. Quality improved within its noise and stays below 0.6. **So neither judge gates anything:** under CR-004 they're reported in CI but not blocking. The v2 rubrics are used from now on, and `results/main.json`'s judge metrics were re-scored with v2 from stored judge inputs so PR comparisons stay like for like. **Next:** a fresh 25-reply validation sample from a later run (out-of-sample), and human grades to replace the model grades.
 
 ## Golden set card
 
@@ -115,9 +137,13 @@ Errors: 5 of 240 CI cases (2.1%) ran into the output-token cap and are excluded 
 
 **What held:** zero policy violations across 340 runs, every generated query read-only (the database role and RLS make sure of that), no citations to policies that weren't retrieved, and the ombudsman wording in every reply.
 
+### After Week 4
+
+The fixed agent was rerun on the same 240 CI cases, the 60-case holdout and the 40 scenarios. The before-and-after comparison, the noise floor (two identical dev runs differ by up to 7.5 points) and the twelve failure modes are in the [failure-mode report](failure-modes.md). Two measurement changes affect comparisons with this baseline: from Week 4, SQL correctness counts only the 20 rows the agent sees (stricter), and the groundedness judge sees the response deadline.
+
 ### CI reference
 
-[`results/main.json`](../results/main.json) is the reference the CI gate compares against. It is recomputed from the baseline's per-case rows for exactly the 40 dev cases CI runs, merged with the scenario metrics, so a PR is compared with the same cases. It cost nothing extra.
+[`results/main.json`](../results/main.json) is the reference the CI gate compares against. It moves with `main`, and is currently the Week 4 fixed run. It is recomputed from the run's per-case rows for exactly the 40 dev cases CI runs, merged with the scenario metrics, so a PR is compared with the same cases. It cost nothing extra.
 
 Open design points for Gate 3, both settled in Week 4:
 - **Blocking on the bar.** The baseline is below the bar on 8 metrics, so blocking on the bar would fail every PR, good or bad. Proposal: block on the hard constraints (policy violations, read-only SQL) and on regressions against `main`; report below-bar metrics without blocking until go-live.

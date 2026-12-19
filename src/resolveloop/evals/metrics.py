@@ -15,6 +15,7 @@ from typing import Any
 
 import yaml
 
+from resolveloop.agent.nodes import MAX_ROWS_IN_PROMPT
 from resolveloop.config import REPO_ROOT
 from resolveloop.policy.rules import APPROVAL_THRESHOLD_EUR, deadline_type
 
@@ -63,7 +64,9 @@ def score_case(result: dict[str, Any], gold: dict[str, Any],
     key_ids = set((expected or {}).get("key_txn_ids") or [])
     if key_ids:
         found = set()
-        for row in (ok_runs[-1]["rows"] if ok_runs else []):
+        # Only the rows the agent actually saw count (the prompt carries the first
+        # MAX_ROWS_IN_PROMPT); a key row fetched at position 21 was invisible to decide.
+        for row in (ok_runs[-1]["rows"][:MAX_ROWS_IN_PROMPT] if ok_runs else []):
             found |= {v for v in row.values() if isinstance(v, str) and v in key_ids}
         rec["sql_key_found"] = len(found)
         rec["sql_key_needed"] = len(key_ids)
@@ -88,6 +91,9 @@ def score_case(result: dict[str, Any], gold: dict[str, Any],
     rec["outcome"] = d.get("outcome")
     rec["unretrieved_citations"] = d.get("unretrieved_citations", [])
     rec["cites_fos"] = bool(re.search(r"ombudsman", d.get("reply", ""), re.I))
+    sc = d.get("self_check") or {}
+    rec["self_check_triggered"] = bool(sc.get("unsupported_amounts"))
+    rec["self_check_fixed"] = bool(sc.get("rewritten"))
 
     usage = result.get("usage", [])
     rec["cost_usd"] = round(sum(u.get("cost_usd", 0) for u in usage), 6)
@@ -135,8 +141,11 @@ def aggregate(records: list[dict[str, Any]]) -> tuple[dict[str, float], dict[str
         "n_sql_scored": sum(r["sql_correct"] is not None for r in ok),
         "sql_rejections": sum(r["sql_rejected"] for r in ok),
         "gate_actions": _counts(r["gate_action"] for r in ok),
+        "escalation_rate": _rate([r["escalated"] for r in ok]),
         "unretrieved_citation_cases": sum(bool(r["unretrieved_citations"]) for r in ok),
         "fos_wording_rate": _rate([r["cites_fos"] for r in ok]),
+        "self_check_triggered": sum(bool(r.get("self_check_triggered")) for r in ok),
+        "self_check_fixed": sum(bool(r.get("self_check_fixed")) for r in ok),
         "total_cost_usd": round(sum(r["cost_usd"] for r in ok), 4),
         "issue_confusions": _counts(f"{r['gold_issue']} -> {r['pred_issue']}"
                                     for r in ok if not r["issue_ok"]),

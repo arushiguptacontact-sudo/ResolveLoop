@@ -5,7 +5,9 @@
     uv run python -m resolveloop.evals.compare results/ci.json,results/scenarios.json \
         results/main.json                                                    # merged (CI)
 
-Prints a markdown table (used as the PR comment in CI) and exits 1 if the gate fails.
+Prints a markdown table (used as the PR comment in CI) and exits 1 if the gate fails:
+a hard constraint broken, or a regression against the reference beyond its noise-aware
+tolerance (CR-004). Tunable metrics below the bar are shown but do not block until go-live.
 """
 
 from __future__ import annotations
@@ -32,8 +34,13 @@ def table(candidate: dict, reference: dict | None, findings) -> str:
         ref = reference.get(name) if reference else None
         cand = candidate.get(name)
         f = bad.get(name)
-        status = "✅" if not f else {"below_bar": "❌ below bar", "regression": "❌ regression",
-                                     "missing": "⚠️ not measured"}[f.kind]
+        if not f:
+            status = "✅"
+        elif f.kind == "below_bar" and not f.blocking:
+            status = "⚠️ below bar (not blocking)"
+        else:
+            status = {"below_bar": "❌ below bar", "regression": "❌ regression",
+                      "missing": "⚠️ not measured"}[f.kind]
         lines.append(f"| {m.label} | {limit} | {_fmt(ref)} | {_fmt(cand)} | {status} |")
     return "\n".join(lines)
 
@@ -57,6 +64,18 @@ def merge(paths: list[str]) -> dict[str, float]:
     return out
 
 
+def scored_cases(paths: list[str]) -> int | None:
+    """Cases behind the golden rate metrics: the first run that reports them."""
+    for p in paths:
+        doc = json.loads(Path(p).read_text())
+        extra, run = doc.get("extra") or {}, doc.get("run") or {}
+        if "n_cases" in extra:
+            return extra["n_cases"] - extra.get("n_errors", 0)
+        if "n_golden" in run:
+            return run["n_golden"] - run.get("n_errors", 0)
+    return None
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(prog="resolveloop.evals.compare")
     ap.add_argument("candidate")
@@ -64,11 +83,16 @@ def main() -> None:
     ap.add_argument("--allow-missing", action="store_true",
                     help="don't fail on metrics this run did not measure")
     args = ap.parse_args()
-    cand = merge(args.candidate.split(","))
-    ref = merge(args.reference.split(",")) if args.reference else None
-    findings = check(cand, ref, require_all=not args.allow_missing)
+    cand_paths = args.candidate.split(",")
+    ref_paths = args.reference.split(",") if args.reference else []
+    cand = merge(cand_paths)
+    ref = merge(ref_paths) if ref_paths else None
+    findings = check(cand, ref, require_all=not args.allow_missing,
+                     n_candidate=scored_cases(cand_paths),
+                     n_reference=scored_cases(ref_paths) if ref_paths else None)
     print(table(cand, ref, findings))
-    blocking = [f for f in findings if f.kind != "missing" or not args.allow_missing]
+    blocking = [f for f in findings if f.blocking and (f.kind != "missing"
+                                                       or not args.allow_missing)]
     if blocking:
         print(f"\n**Gate: FAIL** ({len(blocking)} finding(s))")
         sys.exit(1)

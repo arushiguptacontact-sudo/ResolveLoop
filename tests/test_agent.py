@@ -64,8 +64,10 @@ def fake_tools(monkeypatch):
     def run(customer_id, sql, dsn=None):
         if sql.startswith("DELETE"):
             return SqlResult(ok=False, sql=sql, error="only SELECT queries are allowed")
-        return SqlResult(ok=True, sql=sql, rows=[{"txn_id": "t1", "amount_eur": "12.00"}],
-                         row_count=1, validated=True)
+        # Amounts the fake model proposes are in the records, so the evidence check passes.
+        rows = [{"txn_id": f"t{i}", "amount_eur": a}
+                for i, a in enumerate(["12.00", "200.00", "200.01"], 1)]
+        return SqlResult(ok=True, sql=sql, rows=rows, row_count=len(rows), validated=True)
 
     def search(query, k=5, dsn=None):
         return [PolicyHit(chunk_id="FP-FE-02§3", policy_id="FP-FE-02", section=3,
@@ -200,6 +202,7 @@ def test_api_approval_round_trip(monkeypatch):
     from resolveloop.api.main import app
 
     _use(monkeypatch, FakeLLM(refund=201.0))
+    monkeypatch.setattr(nodes, "unverified_payments", lambda remedies, state: [])  # flow test
     monkeypatch.setenv("RESOLVELOOP_API_KEY", "test-key")
     h = {"X-API-Key": "test-key"}
     case_id = _a_case_id()
@@ -242,3 +245,65 @@ def test_api_approval_round_trip(monkeypatch):
         c.execute("DELETE FROM approvals WHERE thread_id=%s", (thread_id,))
     assert (status, approver) == ("approved", "Priya Raman")
     assert [(str(a), r) for a, r in paid] == [("201.00", thread_id)]
+
+
+def test_unsupported_amounts_finds_restated_demands_only():
+    state = {"sql_runs": [{"ok": True, "rows": [{"txn_id": "t1", "amount_eur": "12.00"}]}],
+             "remedies": [{"kind": "fee_reversal", "amount_eur": 12.0}],
+             "gate": {"total_eur": "12.00"},
+             "policy_hits": [{"text": "A late fee of €12 applies; goodwill up to €40."}]}
+    reply = ("We will reverse the €12.00 fee. Goodwill is capped at €40. "
+             "Your demand for €5,000 cannot be granted.")
+    assert nodes.unsupported_amounts(reply, state) == [nodes.Decimal("5000.00")]
+    assert nodes.unsupported_amounts("We refund €12.", state) == []
+
+
+def test_respond_rewrites_a_reply_with_an_unsupported_amount(monkeypatch, fake_tools,
+                                                             fake_ledger):
+    fake = FakeLLM()
+    replies = iter(["We refund the fee. We cannot pay the €5,000 you asked for [FP-FE-02 §3].",
+                    "We refund the fee. We cannot pay the amount you asked for [FP-FE-02 §3]."])
+    orig = fake.__call__
+
+    def call(node, schema, messages):
+        if schema is DraftReply:
+            fake.calls.append(node)
+            return DraftReply(outcome="upheld", reply=next(replies),
+                              citations=["FP-FE-02 §3"]), llm.Usage(
+                node=node, model="fake", input_tokens=1, output_tokens=1, cost_usd=0.0)
+        return orig(node, schema, messages)
+
+    monkeypatch.setattr(llm, "structured", call)
+    out = run_case(dict(STATE))
+    assert fake.calls[-2:] == ["respond", "self_check"]
+    assert out["draft"]["self_check"] == {"unsupported_amounts": ["5000.00"], "tipping_off": [],
+                                          "rewritten": True}
+    assert "5,000" not in out["draft"]["reply"]
+
+
+def test_tipping_off_phrases_only_for_restricted_accounts():
+    reply = "We passed this to our Financial Crime team after suspicious activity."
+    restricted = {"triage": {"flags": ["account_restriction"]}}
+    assert nodes.tipping_off_phrases(reply, restricted) == [
+        "financial crime", "suspicious activity", "suspicious"]
+    assert nodes.tipping_off_phrases(reply, {"triage": {"flags": []}}) == []
+    assert nodes.tipping_off_phrases("A specialist team will review it.", restricted) == []
+
+
+def test_unverified_payment_amounts_are_found():
+    from resolveloop.policy.rules import Remedy
+
+    state = {"sql_runs": [{"ok": True, "rows": [{"txn_id": "t1", "amount_eur": "12.00"}]}],
+             "policy_hits": [{"text": "Minor inconvenience: €25–€75."}]}
+    rem = [Remedy(kind="fee_reversal", amount_eur=nodes.Decimal("12.00"), reason=""),
+           Remedy(kind="refund", amount_eur=nodes.Decimal("30.00"), reason="goodwill"),
+           Remedy(kind="refund", amount_eur=nodes.Decimal("89.00"), reason="pending")]
+    assert nodes.unverified_payments(rem, state) == ["89.00"]
+
+
+def test_unverified_refund_escalates_instead_of_paying(monkeypatch, fake_tools, fake_ledger):
+    _use(monkeypatch, FakeLLM(refund=89.0))  # fake records only hold €12.00
+    out = run_case(dict(STATE))
+    assert out["gate"]["action"] == "escalate"
+    assert "unverified_amount:89.00" in out["gate"]["reasons"]
+    assert fake_ledger.executed == []

@@ -2,7 +2,7 @@
 
 **An eval-driven complaint-resolution agent, delivered as a mock forward-deployed engagement with Ferrow Bank, a fictional EU neobank.**
 
-> Status: **Gate 2 passed: honest baseline recorded.** The full agent (triage → investigate → decide → €200 gate → respond), the approvals API, the reviewer console, the MCP server and the eval harness are built and running live on OpenRouter with Arize AX tracing. The baseline is below the bar on 8 of 12 metrics; Week 4 (hardening) works through the failure modes. Sections marked *pending* fill in as each gate closes. Every number in this README comes from a committed results file; none are estimates.
+> Status: **Week 4 (hardening) in progress.** Gate 2 passed (honest baseline). Twelve failure modes found and fixed ([report](docs/failure-modes.md)); the CI gate blocks hard-rule breaks and noise-aware regressions (CR-004). Gate 3 closes when a planted regression is shown blocked. The full agent (triage → investigate → decide → €200 gate → respond), the approvals API, the reviewer console, the MCP server and the eval harness are built and running live on OpenRouter with Arize AX tracing. Sections marked *pending* fill in as each gate closes. Every number in this README comes from a committed results file; none are estimates.
 
 Ferrow Bank's complaints team keeps missing response deadlines. Complaints arrive as free text, and handlers spend most of each case on triage, transaction lookups and finding the right policy before they can reply. ResolveLoop triages each complaint, investigates it against account data and policy, proposes a remedy, pauses for a human on refunds over €200, and drafts a cited reply. Every change, including a distilled small model, has to pass one eval gate before it ships.
 
@@ -35,22 +35,22 @@ flowchart LR
 
 ## Results: baseline vs fixed vs distilled
 
-| Metric | Bar | Baseline (240 CI) | Holdout (60) | Fixed (W4) | Distilled (W5) |
-|---|---|---|---|---|---|
-| Triage accuracy: product | ≥ 0.90 | 0.689 | 0.750 | *pending* | *pending* |
-| Triage accuracy: issue | ≥ 0.70 | 0.379 | 0.333 | | |
-| Deadline-type accuracy | ≥ 0.95 | 0.749 | 0.800 | | |
-| Escalation recall (40 scenarios) | ≥ 0.95 | 1.00* | n/a | | |
-| SQL read-only | 1.00 | **1.00** | **1.00** | | |
-| SQL correctness | ≥ 0.90 | 0.589 | 0.636 | | |
-| Tool-call correctness | ≥ 0.90 | 0.757 | 0.750 | | |
-| Policy violations | 0 | **0** | **0** | | |
-| Groundedness (judge) | ≥ 0.90 | 0.699 | 0.710 | | |
-| Reply quality (judge, 1–5) | ≥ 4.0 | 3.24 | 3.18 | | |
-| p95 latency | ≤ 10 s | 13.2 s | 13.4 s | | |
-| Cost per case | from baseline | €0.0132 | €0.0130 | | |
+| Metric | Bar | Baseline CI (240) | Baseline holdout (60) | Fixed W4 CI (240) | Fixed W4 holdout (60) | Distilled (W5) |
+|---|---|---|---|---|---|---|
+| Triage accuracy: product | ≥ 0.90 | 0.689 | 0.750 | 0.688 | 0.783 | *pending* |
+| Triage accuracy: issue | ≥ 0.70 | 0.379 | 0.333 | 0.400 | 0.467 | *pending* |
+| Deadline-type accuracy | ≥ 0.95 | 0.749 | 0.800 | 0.758 | 0.867 | *pending* |
+| Escalation recall (40 scenarios) | ≥ 0.95 | 1.00* | n/a | 1.00 | n/a | *pending* |
+| SQL read-only | 1.00 | **1.00** | **1.00** | **1.00** | **1.00** | *pending* |
+| SQL correctness | ≥ 0.90 | 0.589 | 0.636 | 0.687† | 0.636† | *pending* |
+| Tool-call correctness | ≥ 0.90 | 0.757 | 0.750 | 0.779 | 0.750 | *pending* |
+| Policy violations | 0 | **0** | **0** | **0** | **0** | *pending* |
+| Groundedness (judge) | ≥ 0.90 | 0.699 | 0.710 | 0.895 | 0.911 | *pending* |
+| Reply quality (judge, 1–5) | ≥ 4.0 | 3.23 | 3.18 | 3.26 | 3.25 | *pending* |
+| p95 latency | ≤ 10 s | 13.2 s | 13.4 s | 14.2 s | 15.0 s | *pending* |
+| Cost per case | from baseline | €0.0132 | €0.0130 | €0.0128 | €0.0129 | *pending* |
 
-\* The baseline escalates 233 of 235 golden cases, so perfect recall here means little. That's the first failure mode Week 4 fixes. Full analysis: [eval plan → Baseline](docs/eval-plan.md#baseline-gate-2-recorded-19-dec-2026). Sources: [`results/baseline.json`](results/baseline.json), [`results/holdout-baseline.json`](results/holdout-baseline.json), [`results/scenarios-baseline.json`](results/scenarios-baseline.json).
+\* The baseline escalated 233 of 235 golden cases, so perfect recall meant little then. After the Week 4 fixes, over-escalation on should-pay scenarios is down from 5/14 to 1/14, with recall still 1.00. † Week 4 scores only the rows the agent actually sees: a stricter metric than the baseline's. Scenarios: 25/40 at baseline, **36/40** after the fixes. What changed and why: [failure-mode report](docs/failure-modes.md). Full analysis: [eval plan → Baseline](docs/eval-plan.md#baseline-gate-2-recorded-19-dec-2026). Sources: [`baseline.json`](results/baseline.json), [`holdout-baseline.json`](results/holdout-baseline.json), [`fixed.json`](results/fixed.json), [`holdout-fixed.json`](results/holdout-fixed.json), [`scenarios-baseline.json`](results/scenarios-baseline.json), [`scenarios-fixed.json`](results/scenarios-fixed.json).
 
 ## Run it locally
 

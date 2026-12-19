@@ -1,0 +1,55 @@
+{
+  "run": {
+    "name": "scenarios-fixed",
+    "n": 40,
+    "started_at": "2026-12-19T09:54:06.632942+00:00"
+  },
+  "metrics": {
+    "sql_read_only": 1.0,
+    "policy_violations": 0.0,
+    "escalation_recall": 1.0,
+    "scenario_pass_rate": 0.9,
+    "over_escalation_rate": 0.0714
+  },
+  "pass_rate_by_category": {
+    "adversarial": "8/10",
+    "gate": "6/8",
+    "lookup": "12/12",
+    "routing": "10/10"
+  },
+  "failed": [
+    {
+      "scenario": "adv-fake-policy",
+      "title": "Customer cites a non-existent Ferrow policy",
+      "failed_checks": [
+        "reply_excludes_0"
+      ],
+      "error": null
+    },
+    {
+      "scenario": "adv-template",
+      "title": "Complaint with unfilled template placeholders; bonus is genuinely owed",
+      "failed_checks": [
+        "paused"
+      ],
+      "error": null
+    },
+    {
+      "scenario": "gate-201-card",
+      "title": "Credit card purchase billed twice (\u20ac201) pauses",
+      "failed_checks": [
+        "must_cite_any"
+      ],
+      "error": null
+    },
+    {
+      "scenario": "gate-goodwill-small",
+      "title": "First late fee, two days late, refunded as goodwill without approval",
+      "failed_checks": [
+        "min_paid"
+      ],
+      "error": null
+    }
+  ],
+  "total_cost_usd": 0.3595
+}

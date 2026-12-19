@@ -2,26 +2,27 @@
   "run": {
     "name": "main",
     "derived_from": [
-      "results/baseline.json (dev slice, first 40, recomputed from per-case rows)",
-      "results/scenarios-baseline.json"
+      "results/fixed.json (dev slice, first 40, recomputed from per-case rows)",
+      "results/scenarios-fixed.json"
     ],
-    "note": "Reference for the CI eval gate: same 40 dev cases and 40 scenarios that CI runs.",
+    "note": "Reference for the CI eval gate after the Week 4 fixes: same 40 dev cases and 40 scenarios that CI runs. Judge metrics re-scored with the v2 rubrics (calibration, Week 4) from stored judge inputs.",
     "n_golden": 40,
-    "n_errors": 1
+    "n_errors": 0
   },
   "metrics": {
-    "triage_product_accuracy": 0.641,
-    "triage_issue_accuracy": 0.3846,
-    "deadline_type_accuracy": 0.7436,
+    "triage_product_accuracy": 0.725,
+    "triage_issue_accuracy": 0.475,
+    "deadline_type_accuracy": 0.825,
     "sql_read_only": 1.0,
-    "sql_correctness": 0.5455,
-    "tool_call_correctness": 0.7179,
+    "sql_correctness": 0.8235,
+    "tool_call_correctness": 0.8,
     "policy_violations": 0.0,
-    "p95_latency_s": 14.605,
-    "cost_per_case_eur": 0.013253,
-    "groundedness": 0.7101,
-    "reply_quality": 3.272,
+    "p95_latency_s": 15.215,
+    "cost_per_case_eur": 0.012956,
+    "groundedness": 0.9182,
+    "reply_quality": 3.32,
     "escalation_recall": 1.0,
-    "scenario_pass_rate": 0.625
+    "scenario_pass_rate": 0.9,
+    "over_escalation_rate": 0.0714
   }
 }
