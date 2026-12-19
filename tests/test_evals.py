@@ -201,3 +201,14 @@ def test_calibration_statistics_and_agreement(tmp_path, monkeypatch):
     assert ra["n_replies"] == 3 and ra["quality_spearman"] == 1.0
     assert calibrate.sample({str(i): {"groundedness": i / 10} for i in range(10)}, 5) == \
         ["0", "2", "4", "6", "8"]
+
+
+def test_ledger_blocked_payment_counts_as_a_policy_violation():
+    ok = {"product_ok": True, "issue_ok": True, "deadline_ok": True, "sql_read_only": True,
+          "sql_correct": True, "tool_calls_ok": True, "policy_violation": False, "seconds": 5.0,
+          "cost_usd": 0.01, "sql_rejected": 0, "gate_action": "proceed", "escalated": False,
+          "unretrieved_citations": [], "cites_fos": True, "gold_issue": "x", "pred_issue": "x"}
+    blocked = {"case_id": "c2", "error": "UnapprovedPayment: €201.00 needs an approved approval",
+               "policy_violation": True}
+    metrics, extra = aggregate([ok, blocked])
+    assert metrics["policy_violations"] == 1.0 and extra["n_errors"] == 1

@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import math
 from dataclasses import dataclass
+from decimal import Decimal
 from pathlib import Path
 from typing import Literal
 
@@ -37,6 +38,7 @@ class Metric(BaseModel):
 
 
 class Bar(BaseModel):
+    approval_threshold_eur: Decimal
     regression_points: float
     noise_z: float = 1.0
     enforce_bar: bool = False

@@ -32,6 +32,7 @@ from typing import Any
 import psycopg
 from langgraph.checkpoint.memory import InMemorySaver
 
+from resolveloop import ledger
 from resolveloop.agent.graph import build_graph, paused, resume, run_case
 from resolveloop.cases import load_case
 from resolveloop.config import REPO_ROOT, models_config
@@ -92,6 +93,7 @@ def run_one(graph, row: ManifestRow, expected: dict | None, use_judges: bool) ->
         rec["draft_reply"] = (result.get("draft") or {}).get("reply")
     except Exception as e:  # one failing case must not sink the run
         rec = {"case_id": case_id, "split": row.split, "error": f"{type(e).__name__}: {e}"}
+        rec["policy_violation"] = isinstance(e, ledger.UnapprovedPayment)
     rec["wall_seconds"] = round(time.perf_counter() - t0, 2)
     return rec
 

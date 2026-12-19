@@ -49,7 +49,7 @@
 |---|---|---|---|
 | 4.1 | 40 scenarios incl. adversarial (injection, €200/€201, missing txn, PII, US law, scams) + runner | DL6 | ✅ baseline 25/40 |
 | 4.2 | Judge calibration + agreement report | DL6 | 🟡 [done against model grades](eval-plan.md#judges-and-calibration): neither judge trusted yet; rubric v2 adopted |
-| 4.3 | Failure analysis from traces → fixes → scenarios; failure-mode report | DL8 | ✅ [12 failure modes](failure-modes.md); scenarios 25 → 36/40 |
+| 4.3 | Failure analysis from traces → fixes → scenarios; failure-mode report | DL8 | ✅ [13 failure modes](failure-modes.md); scenarios 25 → 36/40 |
 | 4.4 | `eval-gate.yml`: scenarios + golden subset on every PR; PR comment table | DL6 | 🟡 gate semantics changed (CR-004) and `main.json` updated to the fixed run; needs repo secrets |
 | 4.5 | Arize online evals on sampled traces | DL6 | ⬜ |
 | 4.6 | Reviewer console (React + TS) | DL7 | ✅ served at `/console/` |

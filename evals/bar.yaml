@@ -3,6 +3,8 @@
 #
 # direction: higher | lower   (which way is better)
 # min / max: absolute bar      tunable: may be re-tuned once after Gate 2 (CR required)
+approval_threshold_eur: 200.00   # the signed €200 rule, measured from here, NOT from the agent's code
+                                # (a change to policy/rules.py must not move the yardstick; Gate 3)
 regression_points: 2.0          # block if any metric worsens by more than this vs main
                                 # (percentage points for rates; 0.02 for 0-1 scores; 2% for latency/cost)
 noise_z: 1.0                    # rates: tolerance is at least z standard errors of the difference (CR-004)

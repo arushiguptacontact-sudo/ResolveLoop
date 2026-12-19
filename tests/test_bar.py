@@ -90,3 +90,18 @@ def test_latency_tolerance_uses_the_measured_noise_floor():
     assert check(ref | {"p95_latency_s": 8.6}, reference=ref) == []  # +7.5%: within noise
     found = check(ref | {"p95_latency_s": 9.2}, reference=ref)          # +15%: regression
     assert [(f.metric, f.kind) for f in found] == [("p95_latency_s", "regression")]
+
+
+def test_approval_threshold_is_one_signed_value_held_in_three_independent_places():
+    """The gate, the ledger backstop and the metric each hold €200 separately, so changing
+    one (a regression) cannot also change how it is measured. This test keeps them equal."""
+    from decimal import Decimal
+
+    from resolveloop import ledger
+    from resolveloop.policy import rules
+
+    signed = Decimal("200.00")
+    assert "over €200" in DOC.read_text()
+    assert load_bar().approval_threshold_eur == signed
+    assert signed == ledger.LEDGER_APPROVAL_LIMIT_EUR
+    assert signed == rules.APPROVAL_THRESHOLD_EUR

@@ -48,6 +48,7 @@
 | I17 | CFPB issue labels often contradict the narrative (consumer-chosen category) | Issue accuracy ceiling well below the 0.70 bar against raw labels | CR-005 extended to issue labels | Sponsor | Open |
 | I18 | Judges fail calibration (quality ρ 0.56, groundedness κ 0.16 at v1); grades come from a model, not a person | Groundedness and quality can't be reported to Compliance as final | Rubric v2; κ in the trust bar; judges non-gating (CR-004); human grades and an out-of-sample check still to do | FDE / Tom | Open |
 | I19 | A sub-€200 refund with no supporting record was paid automatically | Money paid on an unverified claim | Evidence guard before the gate (F11); escalates instead | FDE | **Closed** |
+| I20 | The eval measured the €200 rule with the agent's own constant, and dropped ledger-blocked payments as errors | A threshold regression would have passed CI | Decoupled (F13); verified with the planted regression locally | FDE | **Closed** |
 
 ## Dependencies
 

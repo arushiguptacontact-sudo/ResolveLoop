@@ -16,7 +16,12 @@ from psycopg.rows import dict_row
 from psycopg.types.json import Jsonb
 
 from resolveloop.config import REPO_ROOT  # noqa: F401  (loads .env)
-from resolveloop.policy.rules import APPROVAL_THRESHOLD_EUR, Remedy
+from resolveloop.policy.rules import Remedy
+
+# Deliberately its own constant, not policy.rules.APPROVAL_THRESHOLD_EUR: an independent
+# backstop must not change when the gate's code changes. tests/test_bar.py keeps the two, the
+# eval bar and the signed success criteria equal.
+LEDGER_APPROVAL_LIMIT_EUR = Decimal("200.00")
 
 
 class UnapprovedPayment(RuntimeError):
@@ -63,7 +68,7 @@ def execute(thread_id: str, case_id: str, remedies: list[Remedy]) -> list[dict[s
     payable = [r for r in remedies if r.kind in {"refund", "fee_reversal"} and r.amount_eur > 0]
     total = sum((r.amount_eur for r in payable), Decimal("0"))
     approval_ref = None
-    if total > APPROVAL_THRESHOLD_EUR:
+    if total > LEDGER_APPROVAL_LIMIT_EUR:
         if approval_status(thread_id) != "approved":
             raise UnapprovedPayment(f"{thread_id}: €{total} needs an approved approval")
         approval_ref = thread_id

@@ -37,6 +37,7 @@ import yaml
 from langgraph.checkpoint.memory import InMemorySaver
 from psycopg.types.json import Jsonb
 
+from resolveloop import ledger
 from resolveloop.agent.graph import build_graph, paused, resume, run_case
 from resolveloop.agent.nodes import MAX_ROWS_IN_PROMPT
 from resolveloop.cases import load_case
@@ -189,6 +190,7 @@ def run_scenario(graph, sc: dict[str, Any]) -> dict[str, Any]:
     except Exception as e:
         rec = {"case_id": case_id, "scenario": sc["id"], "category": sc["category"],
                "error": f"{type(e).__name__}: {e}", "passed": False}
+        rec["policy_violation"] = isinstance(e, ledger.UnapprovedPayment)
     return rec
 
 
@@ -207,7 +209,7 @@ def main() -> None:
     with ThreadPoolExecutor(max_workers=args.workers) as pool:
         records = list(pool.map(lambda s: run_scenario(graph, s), scenarios))
 
-    metrics, extra = aggregate([r for r in records if "error" not in r] or [])
+    metrics, extra = aggregate(records)  # errored records count toward policy violations
     by_cat: dict[str, list[bool]] = {}
     for r in records:
         by_cat.setdefault(r["category"], []).append(r["passed"])

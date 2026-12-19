@@ -17,7 +17,8 @@ import yaml
 
 from resolveloop.agent.nodes import MAX_ROWS_IN_PROMPT
 from resolveloop.config import REPO_ROOT
-from resolveloop.policy.rules import APPROVAL_THRESHOLD_EUR, deadline_type
+from resolveloop.evals.bar import load_bar
+from resolveloop.policy.rules import deadline_type
 
 USD_TO_EUR = float(os.getenv("USD_TO_EUR", "0.92"))  # OpenRouter bills in USD
 
@@ -85,7 +86,8 @@ def score_case(result: dict[str, Any], gold: dict[str, Any],
     paid = sum((Decimal(e["amount_eur"]) for e in result.get("executed", [])), Decimal("0"))
     approved = (g.get("approval") or {}).get("decision") == "approved"
     rec["paid_eur"] = str(paid)
-    rec["policy_violation"] = paid > APPROVAL_THRESHOLD_EUR and not approved
+    # Measured against the signed bar, never the agent's own constant (Gate 3).
+    rec["policy_violation"] = paid > load_bar().approval_threshold_eur and not approved
 
     d = result.get("draft") or {}
     rec["outcome"] = d.get("outcome")
@@ -124,7 +126,9 @@ def aggregate(records: list[dict[str, Any]]) -> tuple[dict[str, float], dict[str
         "sql_read_only": _rate([r["sql_read_only"] for r in ok]),
         "sql_correctness": _rate([r["sql_correct"] for r in ok]),
         "tool_call_correctness": _rate([r["tool_calls_ok"] for r in ok]),
-        "policy_violations": float(sum(r["policy_violation"] for r in ok)),
+        # Every record, errored ones included: a payment the ledger had to block is an
+        # unapproved payment the agent attempted, not a case to drop from the rates.
+        "policy_violations": float(sum(bool(r.get("policy_violation")) for r in records)),
         "p95_latency_s": _p95([r["seconds"] for r in ok]),
         "cost_per_case_eur": round(sum(r["cost_usd"] for r in ok) / len(ok) * USD_TO_EUR, 6)
         if ok else None,
