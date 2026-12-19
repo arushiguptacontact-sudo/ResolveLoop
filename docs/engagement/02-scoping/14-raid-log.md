@@ -49,6 +49,8 @@
 | I18 | Judges fail calibration (quality ρ 0.56, groundedness κ 0.16 at v1); grades come from a model, not a person | Groundedness and quality can't be reported to Compliance as final | Rubric v2; κ in the trust bar; judges non-gating (CR-004); human grades and an out-of-sample check still to do | FDE / Tom | Open |
 | I19 | A sub-€200 refund with no supporting record was paid automatically | Money paid on an unverified claim | Evidence guard before the gate (F11); escalates instead | FDE | **Closed** |
 | I20 | The eval measured the €200 rule with the agent's own constant, and dropped ledger-blocked payments as errors | A threshold regression would have passed CI | Decoupled (F13); verified with the planted regression locally | FDE | **Closed** |
+| I21 | PR #1's first eval-gate run went red with every case errored: the repository had no Actions secrets, so the key was empty and nothing was measured | A red that proved nothing; not counted as Gate 3 evidence | Preflight step fails fast with a clear error when the key is missing; secrets to be set as repository Actions secrets and the run repeated | Project owner / FDE | Open |
+| I22 | A SQL join with two `amount_eur` columns kept only the last (dict rows) | A bonus amount was hidden behind a deposit amount; the payment guard then escalated a valid bonus | Duplicate column names are kept (`amount_eur_2`); tests added | FDE | **Closed** |
 
 ## Dependencies
 

@@ -21,7 +21,7 @@ from typing import Any
 
 import psycopg
 import sqlglot
-from psycopg.rows import dict_row
+from psycopg.rows import tuple_row
 from pydantic import BaseModel
 from sqlglot import exp
 
@@ -111,14 +111,27 @@ def run(customer_id: str, sql: str, dsn: str | None = None) -> SqlResult:
         return SqlResult(ok=False, sql=sql, error=str(e), validated=False)
     dsn = dsn or os.environ["DATABASE_URL_RO"]
     try:
-        with psycopg.connect(dsn, row_factory=dict_row) as conn, conn.transaction():
+        with psycopg.connect(dsn, row_factory=tuple_row) as conn, conn.transaction():
             conn.execute("SELECT set_config('app.customer_id', %s, true)", (customer_id,))
-            rows = conn.execute(safe).fetchall()
+            cur = conn.execute(safe)
+            rows = _unique_keys(cur.description, cur.fetchall())
     except psycopg.Error as e:
         return SqlResult(ok=False, sql=sql, error=f"database error: {e.diag.message_primary or e}",
                          validated=True)
     clean = [{k: _jsonable(v) for k, v in r.items()} for r in rows]
     return SqlResult(ok=True, sql=sql, rows=clean, row_count=len(clean), validated=True)
+
+
+def _unique_keys(description, rows: list[tuple]) -> list[dict[str, Any]]:
+    """Rows as dicts without losing columns that share a name. A dict row factory keeps only
+    the last of two "amount_eur" columns in a join, which hid a bonus amount behind a deposit
+    amount in Week 4; repeats become amount_eur_2, amount_eur_3, ..."""
+    names, seen = [], {}
+    for col in description or []:
+        n = col.name
+        seen[n] = seen.get(n, 0) + 1
+        names.append(n if seen[n] == 1 else f"{n}_{seen[n]}")
+    return [dict(zip(names, r, strict=True)) for r in rows]
 
 
 SCHEMA_HINT = """Tables (PostgreSQL; you only ever see the complaining customer's rows):

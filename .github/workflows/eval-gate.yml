@@ -37,6 +37,14 @@ jobs:
       ARIZE_EVAL_PROJECT: resolveloop-ci
       EVAL_MAX_COST_USD: "2"
     steps:
+      - name: Preflight - model key present
+        # Without it every case errors, and the gate would "fail" on unmeasured metrics:
+        # a misleading red. Stop here with a clear error instead (seen on PR #1's first run).
+        run: |
+          if [ -z "$OPENROUTER_API_KEY" ]; then
+            echo "::error::Repository secret OPENROUTER_API_KEY is not set (Settings > Secrets and variables > Actions)"
+            exit 1
+          fi
       - uses: actions/checkout@v4
       - uses: astral-sh/setup-uv@v6
         with: {python-version: "3.12"}

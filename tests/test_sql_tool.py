@@ -116,3 +116,21 @@ def test_policy_search_returns_citable_hits():
     hits = search("charged a late fee one day after the due date", k=3)
     assert hits and all(h.citation.startswith(("FP-", "PUB-")) for h in hits)
     assert any(h.policy_id == "FP-FE-02" for h in hits)
+
+
+def test_duplicate_column_names_are_kept():
+    from types import SimpleNamespace
+
+    from resolveloop.tools.sql_tool import _unique_keys
+
+    desc = [SimpleNamespace(name=n) for n in ("promo_id", "amount_eur", "amount_eur")]
+    assert _unique_keys(desc, [("p1", 400, 1000)]) == [
+        {"promo_id": "p1", "amount_eur": 400, "amount_eur_2": 1000}]
+
+
+@db
+def test_join_keeps_both_amounts():
+    a, _ = _two_customers()
+    r = run(a, "SELECT a.balance_eur AS amount_eur, t.amount_eur FROM accounts a "
+               "JOIN transactions t ON t.account_id = a.account_id")
+    assert r.ok and r.rows and {"amount_eur", "amount_eur_2"} <= set(r.rows[0])
