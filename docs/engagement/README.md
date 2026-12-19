@@ -31,3 +31,9 @@ This folder is the paper trail of the engagement, in the order a real one produc
 | 16 | [Gate 1 sign-off](02-scoping/16-gate1-signoff.md) | Sponsor sign-off of scope and bar | **Passed with conditions** |
 
 The engineering companions to the scoping pack are [requirements](../requirements.md), [design and threat model](../design.md), [task plan](../tasks.md) and the [ADRs](../adr/). The client's-eye summary of the whole engagement is [docs/client-journey.md](../client-journey.md).
+
+## 3. Hardening (Week 4)
+
+| # | Document |
+|---|---|
+| 30 | [Gate 3 review: CI blocks a seeded regression](03-hardening/30-gate3-review.md) |
