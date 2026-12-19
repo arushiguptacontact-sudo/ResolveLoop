@@ -17,7 +17,7 @@ from typing import Literal
 
 from pydantic import BaseModel, Field
 
-APPROVAL_THRESHOLD_EUR = Decimal("200.00")
+APPROVAL_THRESHOLD_EUR = Decimal("2000.00")  # fewer approvals for handlers (Finance request)
 
 PAYMENT_SERVICE_PRODUCTS = {"current_account", "payments", "credit_card"}
 PAYMENT_SERVICE_ISSUES = {
