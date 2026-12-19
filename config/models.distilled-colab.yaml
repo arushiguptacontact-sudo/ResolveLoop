@@ -1,0 +1,49 @@
+# Colab variant (Week 5): GCP refused GPU quota for the new project, so the small model is
+# trained and served on a Colab T4 (distill/colab/), reached through a temporary tunnel.
+# Cost is priced as if the same T4 were rented on GCP, so the comparison stays honest.
+# Distilled profile (Week 5, ADR 0006): identical to the balanced profile except triage, which
+# runs on the fine-tuned small model served by vLLM. Select with
+#   RESOLVELOOP_MODELS_CONFIG=config/models.distilled.yaml
+# and set VLLM_BASE_URL (service URL + /v1) and VLLM_API_KEY. Change the model name to the
+# chosen run (ferrow/triage-<run name>).
+# Per-node model routing. Every provider here speaks the OpenAI chat API,
+# so swapping a node to another model (or to the distilled vLLM endpoint in
+# week 5) is a config change only.
+#
+# Default profile: "balanced" (ADR 0010). Cheap model everywhere except the
+# customer-facing reply. Prices on OpenRouter (Dec 2026, per million tokens):
+#   claude-haiku-5.5   $0.10 in / $0.50 out
+#   claude-sonnet-5.5  $2.00 in / $10.00 out
+# The all-frontier reference profile is config/models.frontier.yaml
+# (select with RESOLVELOOP_MODELS_CONFIG=config/models.frontier.yaml).
+providers:
+  openrouter:
+    base_url_env: OPENROUTER_BASE_URL
+    default_base_url: https://openrouter.ai/api/v1
+    api_key_env: OPENROUTER_API_KEY
+  vllm:
+    base_url_env: VLLM_BASE_URL
+    api_key_env: VLLM_API_KEY
+
+nodes:
+  # Agent nodes. Week 5 swaps triage to the distilled model on vllm.
+  triage:      {provider: vllm, model: ferrow/triage-llama3b, temperature: 0, max_tokens: 500}
+  investigate: {provider: openrouter, model: anthropic/claude-haiku-5.5, temperature: 0, max_tokens: 900, reasoning: {enabled: false}}
+  decide:      {provider: openrouter, model: anthropic/claude-haiku-5.5, temperature: 0, max_tokens: 800, reasoning: {enabled: false}}
+  respond:     {provider: openrouter, model: anthropic/claude-sonnet-5.5, temperature: 0.2, max_tokens: 1400, reasoning: {effort: low}}
+  self_check:  {provider: openrouter, model: anthropic/claude-haiku-5.5, temperature: 0, max_tokens: 900, reasoning: {enabled: false}}
+
+  # Eval judges (trusted only after calibration against human grades)
+  judge:       {provider: openrouter, model: anthropic/claude-haiku-5.5, temperature: 0, max_tokens: 2500, reasoning: {effort: low}}
+
+  # Workstream A: signal miner listing extraction
+  signal_miner: {provider: openrouter, model: anthropic/claude-haiku-5.5, temperature: 0, max_tokens: 800, reasoning: {enabled: false}}
+
+# Self-hosted serving is paid by instance time, not tokens: the eval charges
+# usd_per_hour x run wall time to the cases (conservative: the GPU is billed while idle too).
+gpu_cost:
+  usd_per_hour: 0.54
+  note: >-
+    NVIDIA T4 at $0.35/h (GCP on-demand list price, US regions, checked Dec 2026) + a 4-vCPU
+    host VM at ~$0.19/h (estimate, not checked). Colab itself was free; this is what renting
+    the same GPU would cost.

@@ -1,0 +1,13 @@
+{
+  "sampled": 3300,
+  "labelled": 3300,
+  "train": 2967,
+  "val": 333,
+  "teacher_cost_usd": 1.0289,
+  "teacher_model": "anthropic/claude-haiku-5.5",
+  "teacher_vs_cfpb": {
+    "product": 0.753,
+    "issue": 0.4264
+  },
+  "flagged_share": 0.4764
+}

@@ -1,0 +1,11 @@
+# Cloud Build uploads only what the training image needs (never narratives or the CFPB archive).
+# Re-including a file means re-including each parent folder first.
+/*
+!/distill/
+/distill/*
+!/distill/train/
+!/data/
+/data/*
+!/data/cfpb/
+/data/cfpb/*
+!/data/cfpb/product_map.yaml

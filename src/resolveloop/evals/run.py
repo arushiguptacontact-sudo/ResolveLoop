@@ -39,7 +39,7 @@ from resolveloop.config import REPO_ROOT, models_config
 from resolveloop.datasets.cfpb import ManifestRow
 from resolveloop.evals import judges
 from resolveloop.evals.bar import check, load_bar
-from resolveloop.evals.metrics import aggregate, score_case
+from resolveloop.evals.metrics import USD_TO_EUR, aggregate, score_case
 from resolveloop.tracing import setup_tracing
 
 MANIFEST = REPO_ROOT / "evals" / "datasets" / "golden.manifest.jsonl"
@@ -48,6 +48,7 @@ RESULTS = REPO_ROOT / "results"
 
 DEV_PER_PRODUCT = 12
 ERROR_COST_ESTIMATE_USD = 0.02
+FAIL_FAST_N = 5  # stop when the first N cases share one error (a broken config or key)
 
 
 def load_split(split: str) -> list[ManifestRow]:
@@ -141,6 +142,11 @@ def main() -> None:
             futures.pop(done)
             rec = done.result()
             records.append(rec)
+            if len(records) == FAIL_FAST_N and all(r.get("error") for r in records) \
+                    and len({r["error"][:80] for r in records}) == 1:
+                # Same error on every early case = configuration problem, not a case problem.
+                raise SystemExit(f"stopping: the first {FAIL_FAST_N} cases all failed with: "
+                                 f"{records[0]['error'][:200]}")
             # Errored cases lose their usage data; count them conservatively.
             spent += rec.get("cost_usd", ERROR_COST_ESTIMATE_USD)
             if len(records) % 10 == 0:
@@ -156,6 +162,17 @@ def main() -> None:
         print(f"  stopped early: spend ${spent:.3f} reached --max-cost-usd {args.max_cost_usd}")
 
     metrics, extra = aggregate(records)
+    cfg_now = models_config()
+    if cfg_now.gpu_cost and records:
+        # The GPU is billed for the whole run, whatever share of it triage used: charge
+        # instance-hours x price to the cases (conservative; ADR 0006).
+        wall = (datetime.now(UTC) - started).total_seconds()
+        gpu_usd = cfg_now.gpu_cost.usd_per_hour * wall / 3600
+        extra |= {"gpu_wall_seconds": round(wall, 1), "gpu_cost_usd": round(gpu_usd, 4),
+                  "gpu_usd_per_hour": cfg_now.gpu_cost.usd_per_hour}
+        if "cost_per_case_eur" in metrics:
+            metrics["cost_per_case_eur"] = round(
+                metrics["cost_per_case_eur"] + gpu_usd / len(records) * USD_TO_EUR, 6)
     name = args.name or f"{args.split}-{started:%Y%m%d-%H%M}"
     RESULTS.mkdir(exist_ok=True)
     cfg = models_config()

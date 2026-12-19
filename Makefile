@@ -1,4 +1,4 @@
-.PHONY: install test lint fmt smoke mine mine-counts db-up db-down db-init seed ingest data serve deploy eval eval-smoke eval-dev eval-frontier
+.PHONY: install test lint fmt smoke mine mine-counts db-up db-down db-init seed ingest data serve deploy eval eval-smoke eval-dev eval-frontier eval-distilled
 
 install:
 	uv sync
@@ -56,5 +56,9 @@ eval-smoke:       ## 10 cases, no judges: quick wiring check
 eval-dev:         ## fixed 60-case dev slice, no judges: cheap iteration (~$0.70)
 	uv run python -m resolveloop.evals.run --split dev --no-judges --name dev-latest
 
-eval-frontier:    ## one-off all-Sonnet reference on the dev slice for Gate 4 (~$3.50)
+eval-frontier:    ## one-off all-Sonnet reference on the dev slice for Gate 4 (~$2)
 	RESOLVELOOP_MODELS_CONFIG=config/models.frontier.yaml uv run python -m resolveloop.evals.run --split dev --name frontier-reference
+
+eval-distilled:   ## Gate 4: distilled triage on vLLM (needs VLLM_BASE_URL, VLLM_API_KEY) (~$0.90 + GPU time)
+	RESOLVELOOP_MODELS_CONFIG=config/models.distilled-colab.yaml uv run python -m resolveloop.evals.run --split dev --name distilled-dev
+	RESOLVELOOP_MODELS_CONFIG=config/models.distilled-colab.yaml uv run python -m resolveloop.evals.scenarios --name scenarios-distilled

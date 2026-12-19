@@ -42,3 +42,7 @@ results/*.cases.jsonl
 
 # Judge calibration: sheets contain complaint text and replies (never committed); grades are ids + numbers
 evals/human_grades/*.local.*
+
+# Distillation set: narratives never committed; manifest (ids + labels) and stats are
+data/distill/*.jsonl
+!data/distill/manifest.jsonl

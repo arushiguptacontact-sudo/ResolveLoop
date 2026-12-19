@@ -42,9 +42,16 @@ class NodeConfig(BaseModel):
     reasoning: dict | None = None  # OpenRouter unified reasoning param, e.g. {enabled: false}
 
 
+class GpuCost(BaseModel):
+    """Self-hosted serving has no per-token price: cost is instance time (ADR 0006)."""
+    usd_per_hour: float
+    note: str = ""
+
+
 class ModelsConfig(BaseModel):
     providers: dict[str, ProviderConfig]
     nodes: dict[str, NodeConfig]
+    gpu_cost: GpuCost | None = None
 
     def node(self, name: str) -> tuple[NodeConfig, ProviderConfig]:
         if name not in self.nodes:
