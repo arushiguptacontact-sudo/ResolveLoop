@@ -54,6 +54,7 @@
 | I23 | Google refused GPU quota for the new GCP project (Cloud Run L4 and Compute Engine GPUs at 0; increase refused for "not enough usage history") | Planned Cloud Run L4 training and serving impossible | Trained and served on a free Colab T4; cost priced as a rented T4 ($0.54/h); Cloud Run path kept for later ([ADR 0006](../../adr/0006-distillation-model-and-compute.md)) | Project owner / FDE | **Closed** (worked around) |
 | I24 | The first all-frontier reference run errored on every case: Sonnet 5.5 on OpenRouter refuses requests with reasoning disabled | 60 cases, no measurement; spend lost on errors | Frontier profile uses low reasoning effort; the eval stops after 5 identical errors at the start (`FAIL_FAST_N`) | FDE | **Closed** |
 | I25 | Distilled triage missed `vulnerability` (limited English) and `out_of_scope` flags in two scenarios | A vulnerable customer reached an automatic €2.50 payment; escalation recall 0.80 | Gate 4 blocked the model; Balanced stays in production; deterministic vulnerability backstop proposed for any triage model | FDE / Priya | Open (next phase) |
+| I26 | One shared API key; the approver's name was free text | Anyone with the key could record a named approver, or approve their own filing (FP-RM-01 §2) | RBAC: per-user keys (hashed), handler / approver / auditor roles, four-eyes enforced by the API and the ledger ([ADR 0012](../../adr/0012-rbac.md)); verified on the live URL | FDE / Priya | **Closed** |
 
 ## Dependencies
 
@@ -62,6 +63,6 @@
 | D1 | OpenRouter key | W1 (smoke test, miner extraction) | FDE | **Done** ($40 credit, Balanced routing) |
 | D2 | Arize AX space and API key | W2 (first trace) | FDE | **Done** (exporter registers) |
 | D3 | Read-only DB role (stand-in: local Postgres 16 + pgvector) | W2 D1 | Jonas | **Done** (RLS-scoped role, ADR 0008) |
-| D4 | Cloud project (GCP, europe-west4) with budget alert, plus hosted Postgres | W2 | Jonas | Partly done (project `resovelop`, private bucket, Artifact Registry; no GPU quota, I23; CPU deploy and hosted Postgres in Week 6) |
+| D4 | Cloud project (GCP, europe-west4) with budget alert, plus hosted Postgres | W2 | Jonas | **Done** Week 6: Cloud Run `resolveloop-api` live, secrets in Secret Manager, Neon Postgres (Frankfurt) with scenario data only. No GPU quota (I23). The billing budget alert is the project owner's to set (runbook) |
 | D5 | 50 graded replies | W3 | Tom | Planned |
-| D6 | Databricks workspace for the port | W6 | FDE | Open |
+| D6 | Databricks workspace for the port | W6 | FDE | **Done** (Free Edition; [port](../../ports/databricks.md)) |

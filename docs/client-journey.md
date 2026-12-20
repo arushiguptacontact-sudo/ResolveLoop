@@ -37,7 +37,7 @@ flowchart LR
 | 4 | Build out and baseline (W2–3) | Demo of the full flow including the approval pause | 50 hand-graded replies (scheduled for W4 judge calibration) | **Accepts the honest baseline**: below the bar on 8 of 12 metrics, zero policy violations | Baseline scorecard, reviewer console | Gate 2 | [Baseline scorecard](eval-plan.md#baseline-gate-2-recorded-19-dec-2026) · [`baseline.json`](../results/baseline.json) · [Status W2–3](status/2026-wk2-3.md) |
 | 5 | Hardening (W4) | Failure-mode review | Feedback on failure clusters; label adjudication (CR-005); 50 graded replies | Approves fixes and the CI gate rules (CR-004) | Failure-mode report, reviewer console, CI gate | Gate 3 | [Failure modes](failure-modes.md) · [CR-004](engagement/02-scoping/15-change-control.md) · [Gate 3 review](engagement/03-hardening/30-gate3-review.md) · [seeded-regression PR #1](https://github.com/arushiguptacontact-sudo/ResolveLoop/pull/1): blocked |
 | 6 | Optimization (W5) | Raises "too expensive at our volume" | Volume and cost targets | **Keeps Haiku triage (Balanced)**: the distilled model failed the gate on quality, and saves nothing at 3,000 complaints a month | Quality, latency and cost table, model card, break-even volume for self-hosting | Gate 4 (distilled model not passed; cost target met by routing) | [Model card](model-card.md) · [Gate 4 review](engagement/04-optimization/40-gate4-review.md) · [`gate4.json`](../results/gate4.json) |
-| 7 | Handover and expansion (W6) | Runs it without the FDE | A named operator | Accepts closeout, picks the next step | Runbook, closeout memo, platform port notes | Gate 5 | *pending* |
+| 7 | Handover and expansion (W6) | Runs it without the FDE: live URL, console, runbook | A named operator | **Accepts handover as a handler-assist tool**, not autonomous; next steps: a pilot, then label adjudication, then multilingual | Live URL, runbook, closeout memo, Databricks port (matching scores), AWS and NVIDIA notes | Gate 5 (demo video pending) | [Closeout](closeout.md) · [Runbook](runbook.md) · [Databricks port](ports/databricks.md) |
 
 ## Running touchpoint
 
@@ -45,4 +45,11 @@ Weekly status updates, every Friday: [docs/status/](status/).
 
 ## What changed for the client
 
-*Pending (Week 6).* Before and after on deadline-miss risk, handler time per case and cost per case. Agent metrics come from `results/*.json`. Any bank-side business outcome is labelled as a projection from those results, never as a measured fact.
+| | Before | After | Status |
+|---|---|---|---|
+| Time to assemble a case (triage, transactions, policy, draft) | ~38 hands-on minutes (time study, fictional) | ~15 s for the agent, then the handler checks it | Agent time **measured**; handler minutes saved **projected** (about 16 a case if 60% of finding time goes) |
+| Refunds over €200 | Email approvals, 1–2 days elapsed | Console queue with evidence attached; enforced twice in code | **Measured**: 0 unapproved payments in every shipped run |
+| Deadline type | Manual | Computed from triage labels | **Measured**: 76% correct on the CI split. Not reliable enough to drop the handler check |
+| Cost | n/a | €0.0125 a complaint, about €38 a month at 3,000 | Per case **measured**, monthly **projected** |
+
+Detail and the open risks: [closeout memo](closeout.md).

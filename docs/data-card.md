@@ -86,3 +86,7 @@ Generated per complaint by [`datasets/synth.py`](../src/resolveloop/datasets/syn
 3,300 complaints from the training pool (never golden or holdout; the discovery sample excluded) with CFPB product and issue labels plus teacher-generated flags, urgency and summary. The repo commits only [`data/distill/manifest.jsonl`](../data/distill/manifest.jsonl) (IDs and labels) and [`stats.json`](../data/distill/stats.json). The training files with narratives stay local and in a private Cloud Storage bucket in europe-west4 for the training job.
 
 Teacher agreement with the CFPB labels on the 3,300 rows: product 0.753, issue 0.426. On 150 held-out rows the trained model scored product 0.740 and issue 0.573 ([`distill-llama3b-val.json`](../results/distill-llama3b-val.json)). Results on the golden set are in the [model card](model-card.md).
+
+## Hosted copies (Week 6)
+
+The live demo database (Neon, Frankfurt) and the Databricks port (Lakebase, Unity Catalog) hold **only the 40 synthetic scenarios** (`evals/scenarios/*.yaml`, written for this project) and the policy pack. No CFPB narrative leaves the local machine, apart from the private training bucket ([ADR 0006](adr/0006-distillation-model-and-compute.md)). They are set up by `resolveloop.db.provision`, which seeds nothing else.

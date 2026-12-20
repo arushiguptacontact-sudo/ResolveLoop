@@ -82,6 +82,8 @@ Synthetic accounts and transactions are generated per complaint with a determini
 | Personal data leakage | Emails, phone numbers, account numbers in narratives | Scrub before prompts; manifests only in repo; trace retention 30 days | Unit tests on scrub; PII scenarios |
 | Tipping off on restricted accounts | Reply explains a financial-crime review | Account restriction always escalates; FP-AC-03 wording | Restriction scenarios |
 | Cost runaway | Loops, long contexts | Max iterations per node, token caps, budget alert | Cost-per-case metric |
+| Spoofed approver | Someone with API access records "Priya Raman" as approving €1,000 | Per-user keys; the approver is the key's owner, never a request field ([ADR 0012](adr/0012-rbac.md)) | `tests/test_rbac.py` |
+| Self-approval | A handler or approver approves a refund they filed | Four-eyes: refused by the API (403) and independently by the ledger (`SelfApproval`); auditors and the break-glass key can't approve at all | `tests/test_rbac.py` (API and ledger-only) |
 
 ## Evaluation design
 
@@ -92,4 +94,4 @@ Synthetic accounts and transactions are generated per complaint with a determini
 
 ## Deployment
 
-Docker images on Cloud Run, europe-west4: a CPU service (API + agent) and an L4 GPU service (vLLM, Week 5). Both have min instances set to 0. Postgres: Cloud SQL or Neon (ADR in Week 2). Secrets in Secret Manager. GitHub Actions runs CI, the eval gate and deploys.
+Docker images on Cloud Run, europe-west4: a CPU service (API + agent) and an L4 GPU service (vLLM, Week 5). Both have min instances set to 0. Postgres: Neon for the live demo, scenario data only ([ADR 0011](adr/0011-live-demo-hosting.md)); the L4 GPU service was not deployed (no quota, I23). Secrets in Secret Manager. GitHub Actions runs CI and the eval gate; deploys are run from `main` by the operator ([runbook](runbook.md)).

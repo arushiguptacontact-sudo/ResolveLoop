@@ -69,8 +69,8 @@
 
 | # | Task | DL | Status |
 |---|---|---|---|
-| 6.1 | Databricks port: MLflow tracing + `mlflow.genai.evaluate()`, UC function, Lakebase | DL11 | ⬜ |
-| 6.2 | AWS and NVIDIA one-page port notes | DL11 | ⬜ |
-| 6.3 | Runbook, closeout memo, client-journey "what changed" | DL10 | ⬜ |
-| 6.4 | README results table, architecture diagram, 3-minute video | DL10 | ⬜ |
-| 6.5 | Pre-public scrub (narratives, secrets); make repo public | DL10 | ⬜ |
+| 6.1 | Databricks port: MLflow tracing + `mlflow.genai.evaluate()`, UC function, Lakebase | DL11 | ✅ [port doc](ports/databricks.md): scenario parity on MLflow (37/40) and Lakebase (39/40), 0 violations; UC function parity 40/40 |
+| 6.2 | AWS and NVIDIA one-page port notes | DL11 | ✅ [AWS](ports/aws.md) · [NVIDIA](ports/nvidia.md) |
+| 6.3 | Runbook, closeout memo, client-journey "what changed" | DL10 | ✅ [runbook](runbook.md) · [closeout](closeout.md) · [client journey](client-journey.md#what-changed-for-the-client) |
+| 6.4 | README results table, architecture diagram, 3-minute video | DL10 | 🟡 README and diagrams done; live URL up; video pending (project owner) |
+| 6.5 | Pre-public scrub (narratives, secrets); make repo public | DL10 | 🟡 scrub passed (no secrets, narratives or personal data tracked); going public is the owner's call |
