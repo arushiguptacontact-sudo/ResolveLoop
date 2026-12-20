@@ -1,0 +1,23 @@
+# Cloud Build upload for the API image (deploy/cloudrun.sh build): only what the Dockerfile
+# copies. Never secrets, narratives, the CFPB archive, results or the distillation data.
+# Re-including a file means re-including each parent folder first.
+/*
+!/Dockerfile
+!/pyproject.toml
+!/uv.lock
+!/README.md
+!/src/
+!/signal_miner/
+!/config/
+!/console/
+/console/node_modules/
+/console/dist/
+!/data/
+/data/*
+!/data/cfpb/
+/data/cfpb/*
+!/data/cfpb/product_map.yaml
+!/data/policies/
+**/__pycache__/
+/signal_miner/data/raw/
+/signal_miner/data/cache/

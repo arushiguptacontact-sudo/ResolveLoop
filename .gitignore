@@ -46,3 +46,8 @@ evals/human_grades/*.local.*
 # Distillation set: narratives never committed; manifest (ids + labels) and stats are
 data/distill/*.jsonl
 !data/distill/manifest.jsonl
+
+# MLflow local store (Databricks port, --local)
+mlruns/
+mlruns.db
+mlartifacts/

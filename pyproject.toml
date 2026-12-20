@@ -26,6 +26,12 @@ dependencies = [
     "mcp>=1.2",
 ]
 
+[project.optional-dependencies]
+databricks = [
+    "databricks-sdk>=0.178.0",
+    "mlflow>=3",
+]
+
 [dependency-groups]
 dev = [
     "pytest>=8.3",

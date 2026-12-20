@@ -44,8 +44,8 @@ data:             ## download CFPB narratives archive and build datasets
 serve:            ## run the API locally on :8000
 	uv run uvicorn resolveloop.api.main:app --reload --port 8000
 
-deploy:           ## build with Cloud Build and deploy to Cloud Run (needs GCP_PROJECT)
-	./deploy/cloudrun.sh
+deploy:           ## build with Cloud Build and deploy to Cloud Run (runbook: docs/runbook.md)
+	./deploy/cloudrun.sh build && ./deploy/cloudrun.sh deploy
 
 eval:             ## score the agent on the golden CI split (needs a working OpenRouter key)
 	uv run python -m resolveloop.evals.run --split ci --name ci-latest

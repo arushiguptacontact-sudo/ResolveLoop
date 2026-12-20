@@ -40,6 +40,12 @@ def bootstrap() -> None:
             stmt = "ALTER ROLE {} WITH LOGIN PASSWORD {}" if exists else \
                 "CREATE ROLE {} WITH LOGIN PASSWORD {}"
             admin.execute(sql.SQL(stmt).format(sql.Identifier(role), sql.Literal(pw)))
+        # Hosted admins (Neon, Lakebase) are not superusers: since PG16, CREATE DATABASE ...
+        # OWNER needs the admin to be able to SET ROLE to the owner. Harmless for a superuser.
+        is_super = admin.execute("SELECT rolsuper FROM pg_roles WHERE rolname = current_user"
+                                 ).fetchone()[0]
+        if not is_super:
+            admin.execute(sql.SQL("GRANT {} TO CURRENT_USER").format(sql.Identifier(owner)))
         if not admin.execute("SELECT 1 FROM pg_database WHERE datname = %s", (dbname,)).fetchone():
             admin.execute(sql.SQL("CREATE DATABASE {} OWNER {}").format(
                 sql.Identifier(dbname), sql.Identifier(owner)))

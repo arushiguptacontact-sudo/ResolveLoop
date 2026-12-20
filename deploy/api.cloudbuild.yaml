@@ -1,0 +1,9 @@
+# Cloud Build for the API image (deploy/cloudrun.sh build). Logs go to Cloud Logging only:
+# the dedicated build service account has no access to the default logs bucket.
+steps:
+  - name: gcr.io/cloud-builders/docker
+    args: ["build", "-t", "${_IMAGE}", "."]
+images: ["${_IMAGE}"]
+options:
+  logging: CLOUD_LOGGING_ONLY
+timeout: 1800s
