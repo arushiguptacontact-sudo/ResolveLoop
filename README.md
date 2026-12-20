@@ -4,13 +4,11 @@
 
 **Live demo:** https://resolveloop-api-ligdtx2rra-ez.a.run.app (Cloud Run, europe-west4; personal API key on request; synthetic data only)
 
-## In 60 seconds
-
 **The problem.** Ferrow Bank's complaints team misses response deadlines. Complaints arrive as free text, and handlers spend about two-thirds of each case finding things (the right product, the customer's transactions, the governing policy) before they can write a reply.
 
 **What ResolveLoop does.** It triages the complaint, looks up the customer's transactions with read-only SQL, retrieves the policy sections that apply, proposes a remedy, **pauses for a second person on any refund over €200**, and drafts a reply with citations. A handler checks and sends it. A reviewer console holds the approval queue, the case log and a form for filing new complaints, with role-based access and four-eyes approval.
 
-**What it proves, with numbers** (all from committed results files):
+**What it proves, with numbers**:
 - **Zero policy violations** in every run of the shipped agent. The only violations came from a deliberately planted regression, which CI blocked (policy violations 0 → 4, [PR #1](https://github.com/arushiguptacontact-sudo/ResolveLoop/pull/1)).
 - **25 → 36 of 40 scenarios** after finding and fixing thirteen failure modes ([report](docs/failure-modes.md)).
 - **40% of the all-frontier cost per case** (€0.0125 against €0.0313), from routing each step to the cheapest model that holds the bar.
