@@ -1,0 +1,9 @@
+{
+  "catalog": "workspace",
+  "function": "workspace.resolveloop.lookup_transactions",
+  "transactions_loaded": 65,
+  "customers_checked": 40,
+  "row_set_mismatches": [],
+  "parity": true,
+  "checked_on": "2026-12-20"
+}

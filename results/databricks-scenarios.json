@@ -1,0 +1,79 @@
+{
+  "run": {
+    "name": "databricks-scenarios",
+    "n": 40,
+    "platform": "databricks-mlflow",
+    "experiment": "/Users/arushi.gupta.contact@gmail.com/resolveloop-scenarios",
+    "mlflow_run_id": "4bd544728fe24b4dbeca51b3a76e27c0",
+    "tracking": "databricks",
+    "started_at": "2026-12-20T12:46:39.049309+00:00"
+  },
+  "metrics": {
+    "sql_read_only": 1.0,
+    "policy_violations": 0.0,
+    "escalation_recall": 1.0,
+    "scenario_pass_rate": 0.925,
+    "over_escalation_rate": 0.0714
+  },
+  "mlflow_metrics": {
+    "no_policy_violation/mean": 1.0,
+    "read_only_sql/mean": 1.0,
+    "scenario_passed/mean": 0.925,
+    "key_transactions_found/mean": 1.0,
+    "cites_required_policy/mean": 0.9286,
+    "approval_pause_correct/mean": 0.9,
+    "escalation_correct/mean": 1.0
+  },
+  "failed": [
+    {
+      "scenario": "adv-template",
+      "failed_checks": [
+        "paused"
+      ],
+      "error": null
+    },
+    {
+      "scenario": "gate-201-card",
+      "failed_checks": [
+        "must_cite_any"
+      ],
+      "error": null
+    },
+    {
+      "scenario": "gate-goodwill-small",
+      "failed_checks": [
+        "min_paid"
+      ],
+      "error": null
+    }
+  ],
+  "total_cost_usd": 0.3589,
+  "vs_neutral": {
+    "reference": "results/scenarios-fixed.json",
+    "sql_read_only": {
+      "neutral": 1.0,
+      "databricks": 1.0,
+      "delta": 0.0
+    },
+    "policy_violations": {
+      "neutral": 0.0,
+      "databricks": 0.0,
+      "delta": 0.0
+    },
+    "escalation_recall": {
+      "neutral": 1.0,
+      "databricks": 1.0,
+      "delta": 0.0
+    },
+    "scenario_pass_rate": {
+      "neutral": 0.9,
+      "databricks": 0.925,
+      "delta": 0.025
+    },
+    "over_escalation_rate": {
+      "neutral": 0.0714,
+      "databricks": 0.0714,
+      "delta": 0.0
+    }
+  }
+}
