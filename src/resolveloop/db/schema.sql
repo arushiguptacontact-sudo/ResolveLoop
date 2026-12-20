@@ -95,6 +95,46 @@ CREATE TABLE IF NOT EXISTS remedies_executed (
     UNIQUE (thread_id, kind, amount_eur)    -- idempotent if a node is replayed
 );
 
+-- Case log: one row per agent run (thread), written when it completes or pauses and updated
+-- when a reviewer decides. Feeds the console's Cases screen. Owner-only, like `cases`.
+CREATE TABLE IF NOT EXISTS case_runs (
+    thread_id     text PRIMARY KEY,
+    case_id       text NOT NULL,
+    customer_id   text NOT NULL,
+    source        text NOT NULL CHECK (source IN ('seeded', 'new')),
+    received_date date NOT NULL,
+    status        text NOT NULL CHECK (status IN
+                  ('completed', 'escalated', 'needs_approval', 'approved', 'denied')),
+    outcome       text,                     -- upheld / partly_upheld / not_upheld / needs_review
+    product       text,
+    issue         text,
+    flags         jsonb NOT NULL DEFAULT '[]',
+    deadline_type text,
+    due_date      date,
+    total_eur     numeric(12,2),            -- remedies proposed
+    paid_eur      numeric(12,2) NOT NULL DEFAULT 0,
+    cost_usd      numeric(10,6),
+    seconds       numeric(8,2),
+    created_at    timestamptz NOT NULL DEFAULT now(),
+    updated_at    timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS case_runs_created ON case_runs (created_at DESC);
+
+-- RBAC (ADR 0012): one row per person; the API key is stored as a SHA-256 hash only.
+-- Owner-only. Roles and permissions are defined in resolveloop/rbac.py.
+CREATE TABLE IF NOT EXISTS app_users (
+    user_id      text PRIMARY KEY,
+    display_name text NOT NULL,
+    role         text NOT NULL CHECK (role IN ('handler', 'approver', 'auditor')),
+    key_hash     text NOT NULL UNIQUE,
+    active       boolean NOT NULL DEFAULT true,
+    created_at   timestamptz NOT NULL DEFAULT now()
+);
+-- Who filed the case and who decided it (identity from the key, never from the request body).
+ALTER TABLE approvals ADD COLUMN IF NOT EXISTS requested_by text;
+ALTER TABLE approvals ADD COLUMN IF NOT EXISTS approver_id text;
+ALTER TABLE case_runs ADD COLUMN IF NOT EXISTS filed_by text;
+
 -- Row-level security: the read-only role sees one customer at a time, the one set in
 -- `app.customer_id` for the current transaction (SET LOCAL by the SQL tool).
 ALTER TABLE customers    ENABLE ROW LEVEL SECURITY;

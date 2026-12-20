@@ -51,13 +51,13 @@ def run_case(state: CaseState, graph=None, thread_id: str | None = None) -> Case
 
 
 def resume(graph, thread_id: str, case_id: str, decision: str, approver: str,
-           note: str = "") -> CaseState:
+           note: str = "", approver_id: str | None = None) -> CaseState:
     """Continue a paused case with the approver's decision."""
     from openinference.instrumentation import using_session
 
     with using_session(thread_id):
         return graph.invoke(Command(resume={"decision": decision, "approver": approver,
-                                            "note": note}),
+                                            "note": note, "approver_id": approver_id}),
                             config=_config(thread_id, case_id))
 
 

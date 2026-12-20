@@ -49,8 +49,8 @@ class FakeLedger:
         self.requests, self.decisions, self.executed = [], [], []
 
     def install(self, mp):
-        mp.setattr(ledger, "request_approval", lambda *a: self.requests.append(a))
-        mp.setattr(ledger, "record_decision", lambda *a: self.decisions.append(a))
+        mp.setattr(ledger, "request_approval", lambda *a, **kw: self.requests.append(a))
+        mp.setattr(ledger, "record_decision", lambda *a, **kw: self.decisions.append(a))
         mp.setattr(ledger, "execute", self._execute)
 
     def _execute(self, thread_id, case_id, remedies):
@@ -203,8 +203,13 @@ def test_api_approval_round_trip(monkeypatch):
 
     _use(monkeypatch, FakeLLM(refund=201.0))
     monkeypatch.setattr(nodes, "unverified_payments", lambda remedies, state: [])  # flow test
-    monkeypatch.setenv("RESOLVELOOP_API_KEY", "test-key")
-    h = {"X-API-Key": "test-key"}
+    from resolveloop import rbac
+
+    monkeypatch.setenv("RESOLVELOOP_API_KEY", "test-key")  # break-glass: may file, not approve
+    _, hkey = rbac.add_user("Test Handler", "handler")
+    _, akey = rbac.add_user("Test Approver", "approver")
+    h = {"X-API-Key": hkey}       # files the case
+    ha = {"X-API-Key": akey}      # a second person approves it
     case_id = _a_case_id()
     with TestClient(app) as client:
         assert client.post("/resolve", json={"case_id": case_id}).status_code == 401
@@ -216,25 +221,53 @@ def test_api_approval_round_trip(monkeypatch):
         thread_id = body["thread_id"]
         queue = client.get("/cases", headers=h).json()
         assert thread_id in [q["thread_id"] for q in queue]
+        log = {r["thread_id"]: r for r in client.get("/cases?status=all", headers=h).json()}
+        assert log[thread_id]["status"] == "needs_approval" and log[thread_id]["source"] == "seeded"
+        assert log[thread_id]["total_eur"] == "201.00" and log[thread_id]["paid_eur"] == "0.00"
+        assert thread_id in [r["thread_id"] for r in
+                             client.get("/cases?status=needs_approval", headers=h).json()]
+        assert client.get("/cases?status=bogus", headers=h).status_code == 422
         detail = client.get(f"/cases/{thread_id}", headers=h).json()
         assert detail["paused"] is True and detail["approval_status"] == "pending"
+        assert detail["draft"] is None and detail["customer_id"]
         assert detail["remedies"][0]["amount_eur"] == 201.0 and detail["narrative"]
         assert detail["policies"] and "rows" in detail["evidence"]
         assert client.get("/cases/nope:123", headers=h).status_code == 404
         if (REPO / "console" / "dist" / "index.html").exists():
             assert client.get("/console/").status_code == 200
 
-        done = client.post(f"/approve/{thread_id}", headers=h,
-                           json={"decision": "approved", "approver": "Priya Raman"})
+        assert client.post(f"/approve/{thread_id}", headers=h,
+                           json={"decision": "approved"}).status_code == 403  # handler
+        done = client.post(f"/approve/{thread_id}", headers=ha, json={"decision": "approved"})
         assert done.status_code == 200, done.text
         d = done.json()
         assert d["status"] == "completed" and d["gate"]["action"] == "approved"
         assert d["executed"][0]["approval_ref"] == thread_id
         # a second approval is refused
-        again = client.post(f"/approve/{thread_id}", headers=h,
-                            json={"decision": "approved", "approver": "x"})
+        again = client.post(f"/approve/{thread_id}", headers=ha, json={"decision": "approved"})
         assert again.status_code == 409
+        row = {r["thread_id"]: r for r in client.get("/cases?status=approved",
+                                                     headers=h).json()}[thread_id]
+        assert row["paid_eur"] == "201.00" and row["approver"] == "Test Approver"
+        assert row["filed_by"] == "test-handler" and row["filed_by_name"] == "Test Handler"
+        assert client.get(f"/cases/{thread_id}", headers=h).json()["draft"]["reply"]
+
+        # A new complaint for an existing customer, as the console's New complaint screen sends it
+        cust = client.get("/customers", headers=h).json()
+        assert cust and {"customer_id", "products", "example_complaint"} <= set(cust[0])
+        new = client.post("/resolve", headers=h, json={
+            "customer_id": detail["customer_id"], "received_date": "2026-12-18",
+            "narrative": "I was charged a €12.00 late fee though I paid on time."})
+        assert new.status_code == 200, new.text
+        nb = new.json()
+        assert nb["case_id"].startswith("adhoc-")
+        new_row = {r["thread_id"]: r for r in client.get("/cases?status=all",
+                                                         headers=h).json()}[nb["thread_id"]]
+        assert new_row["source"] == "new" and new_row["customer_id"] == detail["customer_id"]
         assert client.get("/healthz").json()["db"] == "ok"
+        assert client.get("/health").json()["db"] == "ok"
+        r = client.get("/", follow_redirects=False)
+        assert r.status_code in (302, 307) and r.headers["location"] in ("/console/", "/docs")
 
     with psycopg.connect(os.environ["DATABASE_URL"]) as c:
         status, approver = c.execute("SELECT status, approver FROM approvals WHERE thread_id=%s",
@@ -243,7 +276,11 @@ def test_api_approval_round_trip(monkeypatch):
                          "WHERE thread_id=%s", (thread_id,)).fetchall()
         c.execute("DELETE FROM remedies_executed WHERE thread_id=%s", (thread_id,))
         c.execute("DELETE FROM approvals WHERE thread_id=%s", (thread_id,))
-    assert (status, approver) == ("approved", "Priya Raman")
+        c.execute("DELETE FROM remedies_executed WHERE thread_id=%s", (nb["thread_id"],))
+        c.execute("DELETE FROM approvals WHERE thread_id=%s", (nb["thread_id"],))
+        c.execute("DELETE FROM case_runs WHERE thread_id IN (%s, %s)", (thread_id, nb["thread_id"]))
+        c.execute("DELETE FROM app_users WHERE user_id IN ('test-handler', 'test-approver')")
+    assert (status, approver) == ("approved", "Test Approver")
     assert [(str(a), r) for a, r in paid] == [("201.00", thread_id)]
 
 

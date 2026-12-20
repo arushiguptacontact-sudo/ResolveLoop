@@ -12,6 +12,7 @@ class CaseState(TypedDict, total=False):
     customer_id: str
     received_date: str  # ISO date
     narrative: str  # already scrubbed
+    filed_by: str  # user who filed it via the API (RBAC); absent for harness runs
     # triage (+ deadline computed by policy.rules, never by the model)
     triage: dict[str, Any]
     deadline: dict[str, str]

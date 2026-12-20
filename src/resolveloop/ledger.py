@@ -24,6 +24,10 @@ from resolveloop.policy.rules import Remedy
 LEDGER_APPROVAL_LIMIT_EUR = Decimal("200.00")
 
 
+class SelfApproval(PermissionError):
+    """The approver is the person who filed the case (four-eyes rule)."""
+
+
 class UnapprovedPayment(RuntimeError):
     pass
 
@@ -33,25 +37,41 @@ def _conn():
 
 
 def request_approval(thread_id: str, case_id: str, total: Decimal,
-                     remedies: list[Remedy]) -> None:
+                     remedies: list[Remedy], requested_by: str | None = None) -> None:
     with _conn() as c:
         c.execute(
-            "INSERT INTO approvals (thread_id, case_id, status, total_eur, remedies) "
-            "VALUES (%s, %s, 'pending', %s, %s) ON CONFLICT (thread_id) DO NOTHING",
-            (thread_id, case_id, total, Jsonb([r.model_dump(mode="json") for r in remedies])))
+            "INSERT INTO approvals (thread_id, case_id, status, total_eur, remedies, requested_by)"
+            " VALUES (%s, %s, 'pending', %s, %s, %s) ON CONFLICT (thread_id) DO NOTHING",
+            (thread_id, case_id, total, Jsonb([r.model_dump(mode="json") for r in remedies]),
+             requested_by))
 
 
-def record_decision(thread_id: str, decision: str, approver: str, note: str = "") -> None:
+def requested_by(thread_id: str) -> str | None:
+    with _conn() as c:
+        row = c.execute("SELECT requested_by FROM approvals WHERE thread_id=%s",
+                        (thread_id,)).fetchone()
+    return row["requested_by"] if row else None
+
+
+def record_decision(thread_id: str, decision: str, approver: str, note: str = "",
+                    approver_id: str | None = None) -> None:
+    """Four-eyes (FP-RM-01 §2): the person who filed a case can't decide it. Enforced here as
+    well as in the API, so bypassing the API doesn't bypass the rule. Runs with no filer
+    (CLI, eval harness) are unaffected."""
     if decision not in {"approved", "denied"}:
         raise ValueError(decision)
     with _conn() as c:
         cur = c.execute(
-            "UPDATE approvals SET status=%s, approver=%s, note=%s, decided_at=now() "
-            "WHERE thread_id=%s AND status='pending'", (decision, approver, note, thread_id))
+            "UPDATE approvals SET status=%s, approver=%s, approver_id=%s, note=%s, "
+            "decided_at=now() WHERE thread_id=%s AND status='pending' "
+            "AND (requested_by IS NULL OR %s::text IS NULL OR requested_by <> %s::text)",
+            (decision, approver, approver_id, note, thread_id, approver_id, approver_id))
         if cur.rowcount == 1:
             return
-        row = c.execute("SELECT status FROM approvals WHERE thread_id=%s",
+        row = c.execute("SELECT status, requested_by FROM approvals WHERE thread_id=%s",
                         (thread_id,)).fetchone()
+    if row and row["status"] == "pending" and approver_id and row["requested_by"] == approver_id:
+        raise SelfApproval(f"{approver_id} filed {thread_id} and cannot decide it")
     # Replaying the gate after a resume must not fail; a conflicting decision must.
     if not row or row["status"] != decision:
         raise LookupError(f"no pending approval for {thread_id}")

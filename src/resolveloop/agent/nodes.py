@@ -139,15 +139,17 @@ def gate(state: CaseState, config: RunnableConfig | None = None) -> dict[str, An
         return {"gate": info, "executed": []}
 
     if decision.action == "needs_approval":
-        ledger.request_approval(thread_id, state["case_id"], decision.total_eur, remedies)
+        ledger.request_approval(thread_id, state["case_id"], decision.total_eur, remedies,
+                                requested_by=state.get("filed_by"))
         answer = interrupt({"case_id": state["case_id"], "thread_id": thread_id,
                             "total_eur": str(decision.total_eur),
                             "remedies": [r.model_dump(mode="json") for r in remedies],
                             "rationale": state.get("rationale", "")})
         verdict = answer.get("decision")
         ledger.record_decision(thread_id, verdict, answer.get("approver", "unknown"),
-                               answer.get("note", ""))
-        info["approval"] = {"decision": verdict, "approver": answer.get("approver")}
+                               answer.get("note", ""), approver_id=answer.get("approver_id"))
+        info["approval"] = {"decision": verdict, "approver": answer.get("approver"),
+                            "approver_id": answer.get("approver_id")}
         if verdict != "approved":
             info["action"] = "denied"
             return {"gate": info, "executed": []}
