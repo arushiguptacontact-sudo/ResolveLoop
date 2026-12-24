@@ -45,7 +45,10 @@ def _checkpointer():
     from psycopg.rows import dict_row
     from psycopg_pool import ConnectionPool
 
+    # Serverless Postgres (Neon) suspends after ~5 idle minutes and drops open connections, so
+    # test each connection on checkout and retire idle ones before the database does (I27).
     pool = ConnectionPool(os.environ["DATABASE_URL"], max_size=5, open=True,
+                          check=ConnectionPool.check_connection, max_idle=120,
                           kwargs={"autocommit": True, "prepare_threshold": 0,
                                   "row_factory": dict_row})
     saver = PostgresSaver(pool)

@@ -11,6 +11,10 @@ export default defineConfig({
       "/cases": "http://localhost:8000",
       "/approve": "http://localhost:8000",
       "/healthz": "http://localhost:8000",
+      "/health": "http://localhost:8000",
+      "/me": "http://localhost:8000",
+      "/resolve": "http://localhost:8000",
+      "/customers": "http://localhost:8000",
     },
   },
 });

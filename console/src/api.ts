@@ -130,8 +130,14 @@ export const api = {
 
 export const THRESHOLD = 200;
 
-export const eur = (v: number | string) =>
-  new Intl.NumberFormat("en-IE", { style: "currency", currency: "EUR" }).format(Number(v));
+/** €201 for whole amounts, €45.50 otherwise. */
+export const eur = (v: number | string) => {
+  const n = Number(v);
+  const whole = Number.isInteger(Math.round(n * 100) / 100) && Math.abs(n % 1) < 0.005;
+  return new Intl.NumberFormat("en-IE", {
+    style: "currency", currency: "EUR", minimumFractionDigits: whole ? 0 : 2, maximumFractionDigits: 2,
+  }).format(n);
+};
 
 export const label = (s?: string | null) => (s ?? "").replace(/_/g, " ");
 
@@ -147,7 +153,41 @@ export const STATUS_LABEL: Record<CaseStatus, string> = {
   denied: "Denied",
 };
 
+export const STATUS_HINT: Record<CaseStatus, string> = {
+  completed: "Resolved within the limit",
+  escalated: "A person needs to take this one",
+  needs_approval: "Waiting for a second person",
+  approved: "Approved and paid",
+  denied: "Refund denied",
+};
+
 export const today = () => new Date().toISOString().slice(0, 10);
+
+/** "2026-12-24" or an ISO timestamp → "24 Dec 2026". */
+export function fmtDate(v?: string | null): string {
+  if (!v) return "–";
+  const d = new Date(v.length === 10 ? `${v}T00:00:00` : v);
+  return Number.isNaN(d.getTime()) ? v
+    : d.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
+}
+
+/** Whole days from today to a YYYY-MM-DD date (negative when past). */
+export function daysUntil(v?: string | null): number | null {
+  if (!v) return null;
+  const due = new Date(`${v.slice(0, 10)}T00:00:00`).getTime();
+  const now = new Date(`${today()}T00:00:00`).getTime();
+  return Number.isNaN(due) ? null : Math.round((due - now) / 86400000);
+}
+
+export function dueText(days: number | null): string {
+  if (days === null) return "";
+  if (days < 0) return `${-days} day${days === -1 ? "" : "s"} overdue`;
+  if (days === 0) return "due today";
+  return `in ${days} day${days === 1 ? "" : "s"}`;
+}
+
+export const dueLevel = (days: number | null) =>
+  days === null ? "" : days < 0 ? "late" : days <= 3 ? "soon" : "ok";
 
 export function ago(iso: string): string {
   const mins = Math.round((Date.now() - new Date(iso).getTime()) / 60000);

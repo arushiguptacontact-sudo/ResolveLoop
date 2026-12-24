@@ -55,6 +55,7 @@
 | I24 | The first all-frontier reference run errored on every case: Sonnet 5.5 on OpenRouter refuses requests with reasoning disabled | 60 cases, no measurement; spend lost on errors | Frontier profile uses low reasoning effort; the eval stops after 5 identical errors at the start (`FAIL_FAST_N`) | FDE | **Closed** |
 | I25 | Distilled triage missed `vulnerability` (limited English) and `out_of_scope` flags in two scenarios | A vulnerable customer reached an automatic €2.50 payment; escalation recall 0.80 | Gate 4 blocked the model; Balanced stays in production; deterministic vulnerability backstop proposed for any triage model | FDE / Priya | Open (next phase) |
 | I26 | One shared API key; the approver's name was free text | Anyone with the key could record a named approver, or approve their own filing (FP-RM-01 §2) | RBAC: per-user keys (hashed), handler / approver / auditor roles, four-eyes enforced by the API and the ledger ([ADR 0012](../../adr/0012-rbac.md)); verified on the live URL | FDE / Priya | **Closed** |
+| I27 | Opening a case on the live URL returned 500 after idle periods | Neon suspends after ~5 idle minutes and drops open connections; the checkpointer pool handed out a dead one (`AdminShutdown`), so the first case opened after a quiet spell failed. Found while testing the console redesign | Pool now checks each connection on checkout and retires idle ones after 120 s (`api/main.py`); live after the next redeploy | FDE | **Fixed, pending redeploy** |
 
 ## Dependencies
 
